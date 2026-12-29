@@ -1,0 +1,116 @@
+name: Online Quiz System - CI/CD
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: onlinequiz-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  CONFIGURATION: Release
+
+jobs:
+  verify-and-package:
+    name: Build, test and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Detect solution file
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f OnlineQuizSystem.slnx ]]; then
+            solution=OnlineQuizSystem.slnx
+          elif [[ -f OnlineQuizSystem.sln ]]; then
+            solution=OnlineQuizSystem.sln
+          else
+            mapfile -d '' solutions < <(find . -maxdepth 3 -type f \( -name '*.sln' -o -name '*.slnx' \) -print0)
+            if [[ ${#solutions[@]} -ne 1 ]]; then
+              echo 'Expected exactly one .sln/.slnx file. Set the solution path explicitly if your repository contains multiple solutions.' >&2
+              exit 1
+            fi
+            solution="${solutions[0]}"
+          fi
+          echo "SOLUTION=$solution" >> "$GITHUB_ENV"
+          echo "Building solution: $solution"
+
+      - name: Restore NuGet packages
+        run: dotnet restore "$SOLUTION"
+
+      - name: Build solution
+        run: dotnet build "$SOLUTION" --configuration "$CONFIGURATION" --no-restore
+
+      - name: Run available .NET tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' projects < <(find . -type f \( -name '*Tests.csproj' -o -name '*Test.csproj' \) -not -path '*/obj/*' -print0)
+          if [[ ${#projects[@]} -eq 0 ]]; then
+            echo 'No test projects yet. Tests will run automatically once added to the solution.'
+            echo '::warning::No *Tests.csproj or *Test.csproj found; build passed, but no tests were executed.'
+            exit 0
+          fi
+          for project in "${projects[@]}"; do
+            name="$(basename "${project%.csproj}")"
+            echo "Testing $project"
+            dotnet test "$project" \
+              --configuration "$CONFIGURATION" \
+              --no-build --no-restore \
+              --logger 'trx;LogFileName=results.trx' \
+              --results-directory "TestResults/$name"
+          done
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: online-quiz-test-results
+          path: TestResults/**/*.trx
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # Continuous Delivery for the course demo: create a deployable
+      # package on main/manual runs. This does NOT deploy to a server.
+      - name: Detect Razor Pages web project
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        shell: bash
+        run: |
+          set -euo pipefail
+          web_project="$(find . -type f \( -name 'OnlineQuizSystem.csproj' -o -name 'OnlineQuiz.Web.csproj' \) -not -path '*/obj/*' -print -quit)"
+          if [[ -z "$web_project" ]]; then
+            echo 'Cannot locate OnlineQuizSystem.csproj or OnlineQuiz.Web.csproj.' >&2
+            exit 1
+          fi
+          echo "WEB_PROJECT=$web_project" >> "$GITHUB_ENV"
+          echo "Publishing: $web_project"
+
+      - name: Publish demo web package
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        run: dotnet publish "$WEB_PROJECT" --configuration "$CONFIGURATION" --no-build --no-restore --output "${{ runner.temp }}/online-quiz-web"
+
+      - name: Upload deployable demo artifact
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        uses: actions/upload-artifact@v4
+        with:
+          name: online-quiz-web-${{ github.run_number }}
+          path: ${{ runner.temp }}/online-quiz-web/
+          if-no-files-found: error
+          retention-days: 14
