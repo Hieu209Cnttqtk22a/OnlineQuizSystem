@@ -1,0 +1,241 @@
+{
+  "name": "Online Quiz System Full Documentation",
+  "version": "1.0-docs",
+  "date": "2026-12-28",
+  "purpose": "documentation-only implementation specification",
+  "source": "Group7_Final_Report.docx",
+  "counts": {
+    "uc": 4,
+    "us": 12,
+    "sprints": 5,
+    "releases": 3,
+    "pps": 48.0
+  },
+  "files": [
+    {
+      "path": ".agents/GUARDRAILS.md",
+      "bytes": 4175,
+      "sha256": "208b5b0e6aefc9d4e313c337a0ad34a413e1125afbfbad4b2d9e9dfbc83f98f5"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 5346,
+      "sha256": "8bccefbda4b250b08b50a65e8be7d452d7d082250c698d46530c473c693d5cdb"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2794,
+      "sha256": "ef513d15fecd726a27433029412bc7038d124e7c0d960d2a9780b3361ea9d90d"
+    },
+    {
+      "path": "docs/adr/adr-001-single-razor-pages-modular-monolith-clean-separation.md",
+      "bytes": 1639,
+      "sha256": "f597cdc9d461ae36c0bdfac7ce94f7bb1df86a0beff2383ab781b46cb2e0e370"
+    },
+    {
+      "path": "docs/adr/adr-002-sqlite-embedded-relational-store-ef-core.md",
+      "bytes": 1552,
+      "sha256": "4d07edc627a523d79e5ddf3bb7e912539673f50f66a653e4cf07373d125d4ba2"
+    },
+    {
+      "path": "docs/adr/adr-003-cookie-authentication-server-side-rbac.md",
+      "bytes": 1571,
+      "sha256": "8f0ca87ba15feaa6e2e76b627c55d8a28df0559d04cecd653f488a9c731b359d"
+    },
+    {
+      "path": "docs/adr/adr-004-draft-only-editing-and-permanent-published-lock.md",
+      "bytes": 1521,
+      "sha256": "947086ccd77912917f2a8cc32d8fb15fe0457c981fb452b3428d05550dc533b1"
+    },
+    {
+      "path": "docs/adr/adr-005-horizontal-slicing-sprint-3-seam-contract.md",
+      "bytes": 1462,
+      "sha256": "dcd632f305f122f9a2bfb0e9b952802b06af83afb74ea97a6dc80b818f8ef49e"
+    },
+    {
+      "path": "docs/adr/adr-template.md",
+      "bytes": 462,
+      "sha256": "c2698911eb882031a56e6923ae5dd0fe0a688f898ae3adcc54a0dd0231f71331"
+    },
+    {
+      "path": "docs/adr/index.md",
+      "bytes": 1651,
+      "sha256": "2d37dfbcfeb28d9a51688c4e25a85342500c301541015f68e0e0c097b38d2d86"
+    },
+    {
+      "path": "docs/auth-security.md",
+      "bytes": 4642,
+      "sha256": "0810f576e326129cc18e8a01fcd4b021c7289a1a784a84ffbf442bcbe9d33eaa"
+    },
+    {
+      "path": "docs/business-analysis.md",
+      "bytes": 8354,
+      "sha256": "5a06ef763cce2c51f014cf7eafb751bf6bcdfceb4f71e3c5203c3764fec7a9da"
+    },
+    {
+      "path": "docs/decisions-required.md",
+      "bytes": 2990,
+      "sha256": "35dd251b82f2fe917c5f177137c674b7a8ad27d06757e1b42bd66b771cdb9538"
+    },
+    {
+      "path": "docs/erd.md",
+      "bytes": 7496,
+      "sha256": "2a1df3fd189f6cf0dac04ec16ce5da9c4fa514eef042758ee874ee8e24f6c440"
+    },
+    {
+      "path": "docs/glossary.md",
+      "bytes": 1693,
+      "sha256": "03b165922cd3f492efc8fd8358a31c2f4902bbec7f2e886b76303e7f2d38e3ab"
+    },
+    {
+      "path": "docs/governance/risk-change-decision-log.md",
+      "bytes": 2376,
+      "sha256": "b1dd81bd94887a6e55fad5fe02a94e1082ecc0532a06c5261fec45dce66d1f78"
+    },
+    {
+      "path": "docs/governance/scrum-governance.md",
+      "bytes": 2737,
+      "sha256": "8513d8c05a5ab06f8d6b3764fe4e9c86a24cd0e9fba867e56fd3f85b8bed4b10"
+    },
+    {
+      "path": "docs/implementation/agent-tasks.md",
+      "bytes": 2005,
+      "sha256": "c4b22bde52630d4b920da0a833cb395c0932d46a631dea208b3c2f9ab8c82f4b"
+    },
+    {
+      "path": "docs/implementation/backlog-to-code-map.md",
+      "bytes": 3220,
+      "sha256": "1820c8db265a6e18f2a20f35ccbbfd0c8f5a2146a9da0df1e3bae04efcbba668"
+    },
+    {
+      "path": "docs/implementation/design-patterns.md",
+      "bytes": 3921,
+      "sha256": "3ff810b987d94888cd28cfec54a7c818129abd2bc4e36c9a19ada20e2c2498c8"
+    },
+    {
+      "path": "docs/implementation/handler-contracts.md",
+      "bytes": 3271,
+      "sha256": "9aacf22b1a0b949849b73e164d9943e5c031d89b9e96f47913a23658a8a73cee"
+    },
+    {
+      "path": "docs/index.md",
+      "bytes": 2932,
+      "sha256": "3a068dd6a73f099639832483b05ee92ee5ff7184f18370d23278b45adfb70e20"
+    },
+    {
+      "path": "docs/operations/demo-uat.md",
+      "bytes": 3069,
+      "sha256": "f3f7066c3367ed01e9c407bfa904c7c90bc55715d32f27f45afc6a0eaaddd58f"
+    },
+    {
+      "path": "docs/operations/deployment-runbook.md",
+      "bytes": 3016,
+      "sha256": "81d1b0ae84c574f5887fe9c60614d3a2c5825409ee333e0a53949ca3102aef3a"
+    },
+    {
+      "path": "docs/operations/dev-environment.md",
+      "bytes": 3452,
+      "sha256": "6e4329bdbe688d7f52cf8bf2b6ecf634f0cc65c47e1feab02c8b24d7b1bf81bb"
+    },
+    {
+      "path": "docs/prd.md",
+      "bytes": 4539,
+      "sha256": "a6c58d9223a832495e819d8715992b1798a57dbdd11b94e8f854977248512dfc"
+    },
+    {
+      "path": "docs/quality/ci-cd.md",
+      "bytes": 2705,
+      "sha256": "b30328ff69d0c1834471ea69c721412c9c4d7279c569ff827ad9bb33f7fb9344"
+    },
+    {
+      "path": "docs/quality/definition-of-done.md",
+      "bytes": 2937,
+      "sha256": "ea4880b26f3cc01fb6634c67b7a198c45114e1ef8744aa6e5f0354ad191cfc92"
+    },
+    {
+      "path": "docs/quality/test-cases.md",
+      "bytes": 5111,
+      "sha256": "19893388b464567fe5c89243438c1993ba53982ec808f0eaa4b4633d7a177bc4"
+    },
+    {
+      "path": "docs/quality/test-plan.md",
+      "bytes": 3513,
+      "sha256": "a5498098e3c5013487a07db7cd19d35e256fcde4240c24cf4e26b9fa5f362815"
+    },
+    {
+      "path": "docs/quality/traceability-matrix.md",
+      "bytes": 2854,
+      "sha256": "8aeb26ab02ce5c5c81f998d59550b0ea2a9aa48e03a52efbad3154d74feb4399"
+    },
+    {
+      "path": "docs/reference/demo-analysis.md",
+      "bytes": 2217,
+      "sha256": "12e020722519718146d0d97e5b9c288e89416f4c4084ad2d9eaf3ea86a87444f"
+    },
+    {
+      "path": "docs/reference/source-map.md",
+      "bytes": 2551,
+      "sha256": "789760ac38f5d5bb2724777866f246bf599dd34e9eccd8028d00d10b518d70ed"
+    },
+    {
+      "path": "docs/sprints/sprint-01.md",
+      "bytes": 3552,
+      "sha256": "0dfeb4c5678a85466ebf6120beba362a41307b69bcae382443def45d54d7130c"
+    },
+    {
+      "path": "docs/sprints/sprint-02.md",
+      "bytes": 3155,
+      "sha256": "6c45839156a5764986180a572eecc2553e4d711a2438d2fcd27860b47f0cd05b"
+    },
+    {
+      "path": "docs/sprints/sprint-03.md",
+      "bytes": 3358,
+      "sha256": "ca38360dd9e038261a09a580588b06bc43dfd00704dd65946bc9877e4a4a4a34"
+    },
+    {
+      "path": "docs/sprints/sprint-04.md",
+      "bytes": 3081,
+      "sha256": "24c2bddd363db8c815c42e2dda45f2384984f05ebee362c8441a5417f61a455c"
+    },
+    {
+      "path": "docs/sprints/sprint-05.md",
+      "bytes": 3210,
+      "sha256": "b3589629206a412582ad14390d0f1c7d0ac003c179e46e256faee687c4bf0088"
+    },
+    {
+      "path": "docs/system-architecture.md",
+      "bytes": 7202,
+      "sha256": "65d0c272521ac4e746130c34f0855e283f73ea63cc27e68ee15a61326de3db04"
+    },
+    {
+      "path": "docs/templates/pr-template.md",
+      "bytes": 572,
+      "sha256": "10e178f27978d2814474238a36a8346fe567ac97985278275305abe488cdaa34"
+    },
+    {
+      "path": "docs/templates/story-implementation.md",
+      "bytes": 744,
+      "sha256": "5ba54278e501b873bce33588205edf20905161a547624f04f622e1191948bfbc"
+    },
+    {
+      "path": "docs/ui-ux-spec.md",
+      "bytes": 6437,
+      "sha256": "828b151d622b12287fad101d02956179c4205f7a166309b824eba009e44a4956"
+    },
+    {
+      "path": "docs/use-cases.md",
+      "bytes": 7276,
+      "sha256": "eceb6091095871cd6b460055348f5cd8c5abc4c702e679d984b94bfae6556527"
+    },
+    {
+      "path": "docs/user-stories.md",
+      "bytes": 21322,
+      "sha256": "4cfc047db4af0bd01f44d8a2270f75301b2f696d3269a3e5b62d3f292b610ef6"
+    },
+    {
+      "path": "references/Group7_Final_Report.docx",
+      "bytes": 1731926,
+      "sha256": "7b5921126a6042c78c05a9af7a8807a1da82cc0ea57724ccf08dbbb99434b134"
+    }
+  ]
+}
