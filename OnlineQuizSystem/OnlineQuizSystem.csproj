@@ -6,4 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\OnlineQuiz.Application\OnlineQuiz.Application.csproj" />
+    <ProjectReference Include="..\OnlineQuiz.Infrastructure\OnlineQuiz.Infrastructure.csproj" />
+  </ItemGroup>
+
 </Project>
