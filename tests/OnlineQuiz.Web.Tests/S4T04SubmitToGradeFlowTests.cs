@@ -163,5 +163,8 @@ public sealed class S4T04SubmitToGradeFlowTests
 
             return _inner.GradeSubmittedAttemptAsync(studentId, attemptId, cancellationToken);
         }
+
+        public Task<StudentAttemptResultItem?> GetStudentAttemptResultAsync(int studentId, int attemptId, CancellationToken cancellationToken = default)
+            => _inner.GetStudentAttemptResultAsync(studentId, attemptId, cancellationToken);
     }
 }

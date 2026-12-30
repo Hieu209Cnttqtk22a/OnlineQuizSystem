@@ -658,6 +658,48 @@ public sealed class InMemoryQuizUiStore : ITeacherQuizUiService, IStudentQuizUiS
         }
     }
 
+    public Task<StudentAttemptResultItem?> GetStudentAttemptResultAsync(
+        int studentId,
+        int attemptId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_sync)
+        {
+            var attempt = _attempts.FirstOrDefault(a =>
+                a.AttemptId == attemptId
+                && a.StudentId == studentId
+                && string.Equals(a.Status, AttemptStatusNames.Graded, StringComparison.Ordinal));
+
+            if (attempt is null
+                || !attempt.CorrectCount.HasValue
+                || !attempt.TotalCount.HasValue
+                || !attempt.ScorePct.HasValue
+                || !attempt.GradedAtUtc.HasValue)
+            {
+                return Task.FromResult<StudentAttemptResultItem?>(null);
+            }
+
+            var quiz = _quizzes.FirstOrDefault(q => q.QuizId == attempt.QuizId);
+            if (quiz is null)
+            {
+                return Task.FromResult<StudentAttemptResultItem?>(null);
+            }
+
+            return Task.FromResult<StudentAttemptResultItem?>(new StudentAttemptResultItem(
+                attempt.AttemptId,
+                quiz.QuizId,
+                quiz.Title,
+                attempt.Status,
+                attempt.CorrectCount.Value,
+                attempt.TotalCount.Value,
+                attempt.ScorePct.Value,
+                attempt.SubmittedAtUtc,
+                attempt.GradedAtUtc.Value));
+        }
+    }
+
     private static TeacherQuizDetail MapTeacherQuizDetail(QuizRecord quiz)
     {
         var questions = quiz.Questions

@@ -105,6 +105,17 @@ public sealed record GradeAttemptUiResult(
         => new(false, StudentAttemptFailureKind.Validation, null, message);
 }
 
+public sealed record StudentAttemptResultItem(
+    int AttemptId,
+    int QuizId,
+    string QuizTitle,
+    string Status,
+    int CorrectCount,
+    int TotalCount,
+    decimal ScorePct,
+    DateTimeOffset? SubmittedAtUtc,
+    DateTimeOffset GradedAtUtc);
+
 public interface IStudentQuizUiService
 {
     Task<IReadOnlyList<StudentQuizCatalogItem>> GetPublishedCatalogAsync(
@@ -141,6 +152,11 @@ public interface IStudentQuizUiService
         CancellationToken cancellationToken = default);
 
     Task<GradeAttemptUiResult> GradeSubmittedAttemptAsync(
+        int studentId,
+        int attemptId,
+        CancellationToken cancellationToken = default);
+
+    Task<StudentAttemptResultItem?> GetStudentAttemptResultAsync(
         int studentId,
         int attemptId,
         CancellationToken cancellationToken = default);
