@@ -1,0 +1,25 @@
+@page
+@model OnlineQuizSystem.Pages.NotFoundModel
+@using OnlineQuizSystem.Web
+@{
+    ViewData["Title"] = "Page not found";
+    ViewData["ActiveSection"] = "Not found";
+}
+
+<section class="qr-panel qr-max-lg" style="margin: 1rem auto; width: 100%;" aria-labelledby="not-found-heading">
+    <div class="qr-empty">
+        <span class="qr-empty-icon" aria-hidden="true">
+            @UiIcons.Render("file", 24)
+        </span>
+        <h1 id="not-found-heading" class="qr-empty-title">Page not found</h1>
+        <p class="qr-empty-desc">
+            This quiz, attempt, or page is unavailable in your workspace.
+        </p>
+        <div class="qr-empty-actions">
+            <a href="@Model.ReturnPath" class="qr-btn qr-btn-primary">
+                @UiIcons.Render("back", 17)
+                <span>@(Model.IsSignedIn ? "Return to workspace" : "Go to sign in")</span>
+            </a>
+        </div>
+    </div>
+</section>

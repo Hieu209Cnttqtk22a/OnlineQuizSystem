@@ -1,10 +1,34 @@
 ﻿@page
 @model IndexModel
+@using OnlineQuizSystem.Web
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Welcome";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="qr-hero" aria-labelledby="welcome-heading">
+    <div class="qr-hero-content">
+        <span class="qr-hero-chip">
+            <span class="qr-dot"></span>Classroom assessment
+        </span>
+        <h1 id="welcome-heading" class="qr-hero-title">One room.<br />Better quizzes.</h1>
+        <p class="qr-hero-subtitle">
+            Build multiple-choice assessments, publish locked answer keys, take quizzes, and review verified scores in one workspace.
+        </p>
+        <div class="qr-hero-actions">
+            @if (Model.IsSignedIn)
+            {
+                <a href="@Model.WorkspacePath" class="qr-btn qr-btn-primary">
+                    <span>Open @Model.RoleName workspace</span>
+                    @UiIcons.Render("arrow", 17)
+                </a>
+            }
+            else
+            {
+                <a href="@QuizAuthDefaults.LoginPath" class="qr-btn qr-btn-primary">
+                    <span>Sign in</span>
+                    @UiIcons.Render("arrow", 17)
+                </a>
+            }
+        </div>
+    </div>
+</section>
