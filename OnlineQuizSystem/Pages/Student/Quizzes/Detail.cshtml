@@ -1,0 +1,68 @@
+@page "/Student/Quizzes/Detail/{id:int}"
+@model OnlineQuizSystem.Pages.Student.Quizzes.DetailModel
+@using OnlineQuizSystem.Web
+@{
+    ViewData["Title"] = Model.Quiz is null ? "Quiz details" : Model.Quiz.Title;
+    ViewData["ActiveSection"] = "Quiz catalog";
+}
+
+<a asp-page="/Student/Quizzes/Index" class="qr-back-link">
+    @UiIcons.Render("back", 17)
+    <span>Quiz catalog</span>
+</a>
+
+@if (Model.Quiz is not null)
+{
+    <div class="qr-page-heading">
+        <div class="qr-page-heading-copy">
+            <div class="qr-eyebrow">Student workspace</div>
+            <h1 class="qr-title">@Model.Quiz.Title</h1>
+            <p class="qr-subtitle">
+                Review the assessment details before starting your attempt.
+            </p>
+        </div>
+        @if (Model.Quiz.HasActiveAttempt)
+        {
+            <span class="qr-badge qr-badge-progress">
+                <span class="qr-badge-dot"></span>In Progress
+            </span>
+        }
+        else
+        {
+            <span class="qr-badge qr-badge-published">
+                <span class="qr-badge-dot"></span>Published
+            </span>
+        }
+    </div>
+
+    <section class="qr-panel qr-panel-pad-lg qr-max-lg qr-mt-6 qr-stack" aria-labelledby="quiz-detail-summary">
+        <h2 id="quiz-detail-summary" class="qr-card-title">Assessment overview</h2>
+
+        <div class="qr-stat-grid qr-stat-grid-2" style="margin-top:0;">
+            <div class="qr-panel qr-stat-card">
+                <span class="qr-stat-icon qr-tint-pine" aria-hidden="true">@UiIcons.Render("list", 20)</span>
+                <div>
+                    <div class="qr-stat-value">@Model.Quiz.QuestionCount</div>
+                    <div class="qr-stat-caption">Multiple-choice @(Model.Quiz.QuestionCount == 1 ? "question" : "questions")</div>
+                </div>
+            </div>
+            <div class="qr-panel qr-stat-card">
+                <span class="qr-stat-icon qr-tint-green" aria-hidden="true">@UiIcons.Render("verified", 20)</span>
+                <div>
+                    <div class="qr-stat-value" style="font-size:1.15rem;">
+                        @(Model.Quiz.PublishedAtUtc.HasValue ? Model.Quiz.PublishedAtUtc.Value.ToString("MMM dd, yyyy") : "Available now")
+                    </div>
+                    <div class="qr-stat-caption">Published date</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="qr-alert qr-alert-info">
+            Each question has four options (A&ndash;D). Select one answer per question. Unanswered questions count as incorrect.
+        </div>
+
+        <div class="qr-form-actions">
+            <a asp-page="/Student/Quizzes/Index" class="qr-btn qr-btn-secondary">Back to catalog</a>
+        </div>
+    </section>
+}
