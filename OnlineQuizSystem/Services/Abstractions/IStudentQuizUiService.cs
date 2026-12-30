@@ -86,6 +86,25 @@ public sealed record StudentSubmissionConfirmation(
     int TotalQuestions,
     DateTimeOffset SubmittedAtUtc);
 
+public sealed record GradeAttemptUiResult(
+    bool Succeeded,
+    StudentAttemptFailureKind FailureKind,
+    int? AttemptId,
+    string? ErrorMessage)
+{
+    public static GradeAttemptUiResult Success(int attemptId)
+        => new(true, StudentAttemptFailureKind.None, attemptId, null);
+
+    public static GradeAttemptUiResult NotFound()
+        => new(false, StudentAttemptFailureKind.NotFound, null, "Attempt not found.");
+
+    public static GradeAttemptUiResult Conflict(string message)
+        => new(false, StudentAttemptFailureKind.Conflict, null, message);
+
+    public static GradeAttemptUiResult TransientFailure(string message)
+        => new(false, StudentAttemptFailureKind.Validation, null, message);
+}
+
 public interface IStudentQuizUiService
 {
     Task<IReadOnlyList<StudentQuizCatalogItem>> GetPublishedCatalogAsync(
@@ -117,6 +136,11 @@ public interface IStudentQuizUiService
         CancellationToken cancellationToken = default);
 
     Task<StudentSubmissionConfirmation?> GetSubmittedConfirmationAsync(
+        int studentId,
+        int attemptId,
+        CancellationToken cancellationToken = default);
+
+    Task<GradeAttemptUiResult> GradeSubmittedAttemptAsync(
         int studentId,
         int attemptId,
         CancellationToken cancellationToken = default);

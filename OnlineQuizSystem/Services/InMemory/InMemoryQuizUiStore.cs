@@ -595,6 +595,69 @@ public sealed class InMemoryQuizUiStore : ITeacherQuizUiService, IStudentQuizUiS
         }
     }
 
+    public Task<GradeAttemptUiResult> GradeSubmittedAttemptAsync(
+        int studentId,
+        int attemptId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_sync)
+        {
+            var attempt = _attempts.FirstOrDefault(a => a.AttemptId == attemptId && a.StudentId == studentId);
+            if (attempt is null)
+            {
+                return Task.FromResult(GradeAttemptUiResult.NotFound());
+            }
+
+            // Idempotent & immutable: never re-grade an already Graded attempt
+            if (string.Equals(attempt.Status, AttemptStatusNames.Graded, StringComparison.Ordinal))
+            {
+                return Task.FromResult(GradeAttemptUiResult.Success(attempt.AttemptId));
+            }
+
+            // One-way transition guard: only Submitted attempts can be graded
+            if (!string.Equals(attempt.Status, AttemptStatusNames.Submitted, StringComparison.Ordinal))
+            {
+                return Task.FromResult(GradeAttemptUiResult.Conflict(
+                    "Only submitted attempts can be graded."));
+            }
+
+            var quiz = _quizzes.FirstOrDefault(q =>
+                q.QuizId == attempt.QuizId && string.Equals(q.Status, QuizStatusNames.Published, StringComparison.Ordinal));
+            if (quiz is null || quiz.Questions.Count == 0)
+            {
+                return Task.FromResult(GradeAttemptUiResult.Conflict(
+                    "Unable to grade this attempt because the quiz has no locked questions."));
+            }
+
+            var totalCount = quiz.Questions.Count;
+            var correctCount = 0;
+
+            foreach (var question in quiz.Questions)
+            {
+                if (attempt.SelectedChoicesByQuestionId.TryGetValue(question.QuestionId, out var selectedChoiceId))
+                {
+                    var isCorrect = question.Choices.Any(c => c.ChoiceId == selectedChoiceId && c.IsCorrect);
+                    if (isCorrect)
+                    {
+                        correctCount++;
+                    }
+                }
+            }
+
+            var scorePct = Math.Round(correctCount * 100m / totalCount, 2, MidpointRounding.AwayFromZero);
+
+            attempt.CorrectCount = correctCount;
+            attempt.TotalCount = totalCount;
+            attempt.ScorePct = scorePct;
+            attempt.GradedAtUtc = DateTimeOffset.UtcNow;
+            attempt.Status = AttemptStatusNames.Graded;
+
+            return Task.FromResult(GradeAttemptUiResult.Success(attempt.AttemptId));
+        }
+    }
+
     private static TeacherQuizDetail MapTeacherQuizDetail(QuizRecord quiz)
     {
         var questions = quiz.Questions

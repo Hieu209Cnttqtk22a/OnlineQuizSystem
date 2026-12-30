@@ -10,15 +10,20 @@ namespace OnlineQuizSystem.Pages.Student;
 public sealed class TakeModel : PageModel
 {
     private readonly IStudentQuizUiService _studentQuizService;
+    private readonly ILogger<TakeModel> _logger;
 
-    public TakeModel(IStudentQuizUiService studentQuizService)
+    public TakeModel(IStudentQuizUiService studentQuizService, ILogger<TakeModel> logger)
     {
         _studentQuizService = studentQuizService;
+        _logger = logger;
     }
 
     public StudentTakeSession? Session { get; private set; }
     public StudentSubmissionConfirmation? Confirmation { get; private set; }
     public string? ErrorMessage { get; private set; }
+
+    [TempData]
+    public string? GradingErrorMessage { get; set; }
 
     [BindProperty]
     public int AttemptId { get; set; }
@@ -51,6 +56,7 @@ public sealed class TakeModel : PageModel
             }
 
             Confirmation = confirmation;
+            ErrorMessage = GradingErrorMessage;
             return Page();
         }
 
@@ -116,7 +122,7 @@ public sealed class TakeModel : PageModel
 
         if (submitResult.Succeeded && submitResult.AttemptId.HasValue)
         {
-            return RedirectToPage("/Student/Take", new { id, submittedAttemptId = submitResult.AttemptId.Value });
+            return await GradeAndRedirectAsync(studentId.Value, id, submitResult.AttemptId.Value, cancellationToken);
         }
 
         Session = await _studentQuizService.GetTakeSessionAsync(studentId.Value, id, cancellationToken);
@@ -134,5 +140,56 @@ public sealed class TakeModel : PageModel
         }
 
         return Page();
+    }
+
+    public async Task<IActionResult> OnPostRetryGradeAsync(int id, CancellationToken cancellationToken)
+    {
+        var studentId = User.GetUserId();
+        if (studentId is null)
+        {
+            return Forbid();
+        }
+
+        if (AttemptId <= 0)
+        {
+            return NotFound();
+        }
+
+        return await GradeAndRedirectAsync(studentId.Value, id, AttemptId, cancellationToken);
+    }
+
+    private async Task<IActionResult> GradeAndRedirectAsync(
+        int studentId,
+        int quizId,
+        int attemptId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var gradeResult = await _studentQuizService.GradeSubmittedAttemptAsync(
+                studentId,
+                attemptId,
+                cancellationToken);
+
+            if (gradeResult.FailureKind == StudentAttemptFailureKind.NotFound)
+            {
+                return NotFound();
+            }
+
+            if (gradeResult.Succeeded)
+            {
+                return Redirect($"/Student/Result/{attemptId}");
+            }
+
+            GradingErrorMessage = gradeResult.ErrorMessage
+                ?? "Your answers were saved, but grading could not complete right now. Please retry.";
+            return RedirectToPage("/Student/Take", new { id = quizId, submittedAttemptId = attemptId });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Grading failed for AttemptId {AttemptId} on QuizId {QuizId}.", attemptId, quizId);
+            GradingErrorMessage = "Your answers were saved safely, but grading encountered a temporary problem. Please retry.";
+            return RedirectToPage("/Student/Take", new { id = quizId, submittedAttemptId = attemptId });
+        }
     }
 }

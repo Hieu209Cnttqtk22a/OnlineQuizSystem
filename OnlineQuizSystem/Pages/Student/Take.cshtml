@@ -28,13 +28,28 @@
             @Model.Confirmation.AnsweredCount of @Model.Confirmation.TotalQuestions questions answered &middot;
             Submitted @Model.Confirmation.SubmittedAtUtc.ToString("MMM dd, yyyy HH:mm 'UTC'")
         </p>
-        <div class="qr-alert qr-alert-info" style="max-width:30rem;">
-            Your answers have been saved atomically and queued for grading.
-        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+        {
+            <div role="alert" class="qr-alert qr-alert-error" style="max-width:30rem;">
+                @Model.ErrorMessage
+            </div>
+        }
+        else
+        {
+            <div class="qr-alert qr-alert-info" style="max-width:30rem;">
+                Your answers have been saved safely. Grading did not finish yet — you can retry grading below.
+            </div>
+        }
         <div class="qr-form-actions" style="justify-content:center;">
-            <a asp-page="/Student/Quizzes/Index" class="qr-btn qr-btn-primary">
+            <form method="post" asp-page-handler="RetryGrade" asp-route-id="@Model.Confirmation.QuizId">
+                <input type="hidden" name="AttemptId" value="@Model.Confirmation.AttemptId" />
+                <button type="submit" class="qr-btn qr-btn-primary">
+                    <span>Retry grading</span>
+                    @UiIcons.Render("arrow", 17)
+                </button>
+            </form>
+            <a asp-page="/Student/Quizzes/Index" class="qr-btn qr-btn-secondary">
                 <span>Back to quiz catalog</span>
-                @UiIcons.Render("arrow", 17)
             </a>
         </div>
     </section>

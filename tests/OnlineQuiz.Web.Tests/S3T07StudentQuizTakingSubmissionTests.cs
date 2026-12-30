@@ -64,19 +64,16 @@ public sealed class S3T07StudentQuizTakingSubmissionTests
 
         Assert.Equal(HttpStatusCode.Redirect, submitResp.StatusCode);
         var redirectLocation = submitResp.Headers.Location?.ToString() ?? string.Empty;
-        Assert.StartsWith("/Student/Take/1?submittedAttemptId=", redirectLocation, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal($"/Student/Result/{activeAttempt.AttemptId}", redirectLocation);
 
-        // Verify Sprint 3 -> Sprint 4 seam contract: Submitted only, NOT Graded yet
-        Assert.Equal(AttemptStatusNames.Submitted, activeAttempt.Status);
+        // Verify Submit -> Grade two-step lifecycle persisted answers and exact score (4/5 = 80.00%)
+        Assert.Equal(AttemptStatusNames.Graded, activeAttempt.Status);
         Assert.NotNull(activeAttempt.SubmittedAtUtc);
-        Assert.Null(activeAttempt.GradedAtUtc);
-        Assert.Null(activeAttempt.ScorePct);
+        Assert.NotNull(activeAttempt.GradedAtUtc);
+        Assert.Equal(4, activeAttempt.CorrectCount);
+        Assert.Equal(5, activeAttempt.TotalCount);
+        Assert.Equal(80.00m, activeAttempt.ScorePct);
         Assert.Equal(4, activeAttempt.SelectedChoicesByQuestionId.Count);
-
-        var confirmHtml = await studentClient.GetStringAsync(redirectLocation);
-        Assert.Contains("Answers submitted", confirmHtml);
-        Assert.Contains("4 of 5 questions answered", confirmHtml);
-        Assert.Contains("Submitted", confirmHtml);
     }
 
     [Fact]
