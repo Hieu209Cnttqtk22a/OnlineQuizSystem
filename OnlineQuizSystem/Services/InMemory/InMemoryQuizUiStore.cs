@@ -173,6 +173,126 @@ public sealed class InMemoryQuizUiStore : ITeacherQuizUiService
         }
     }
 
+    public Task<TeacherQuizDetail?> GetTeacherQuizDetailAsync(
+        int teacherId,
+        int quizId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_sync)
+        {
+            var quiz = _quizzes.FirstOrDefault(q => q.QuizId == quizId && q.TeacherId == teacherId);
+            if (quiz is null)
+            {
+                return Task.FromResult<TeacherQuizDetail?>(null);
+            }
+
+            var questions = quiz.Questions
+                .OrderBy(q => q.QuestionNo)
+                .ThenBy(q => q.QuestionId)
+                .Select(q => new TeacherQuestionItem(
+                    q.QuestionId,
+                    q.QuestionNo,
+                    q.Stem,
+                    q.Choices
+                        .OrderBy(c => c.Label, StringComparer.Ordinal)
+                        .Select(c => new TeacherChoiceItem(c.ChoiceId, c.Label, c.ChoiceText, c.IsCorrect))
+                        .ToList()))
+                .ToList();
+
+            var detail = new TeacherQuizDetail(
+                quiz.QuizId,
+                quiz.Title,
+                quiz.Status,
+                quiz.CreatedAtUtc,
+                quiz.UpdatedAtUtc,
+                quiz.PublishedAtUtc,
+                questions);
+
+            return Task.FromResult<TeacherQuizDetail?>(detail);
+        }
+    }
+
+    public Task<TeacherMutationUiResult> AddMcqQuestionAsync(
+        int teacherId,
+        int quizId,
+        AddMcqQuestionRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var stem = request.Stem?.Trim() ?? string.Empty;
+        var optA = request.OptionA?.Trim() ?? string.Empty;
+        var optB = request.OptionB?.Trim() ?? string.Empty;
+        var optC = request.OptionC?.Trim() ?? string.Empty;
+        var optD = request.OptionD?.Trim() ?? string.Empty;
+        var correct = request.CorrectLabel?.Trim().ToUpperInvariant() ?? string.Empty;
+
+        lock (_sync)
+        {
+            var quiz = _quizzes.FirstOrDefault(q => q.QuizId == quizId && q.TeacherId == teacherId);
+            if (quiz is null)
+            {
+                return Task.FromResult(TeacherMutationUiResult.NotFound());
+            }
+
+            if (!string.Equals(quiz.Status, QuizStatusNames.Draft, StringComparison.Ordinal))
+            {
+                return Task.FromResult(TeacherMutationUiResult.Locked(
+                    "Published quizzes and their answer keys are permanently locked."));
+            }
+
+            if (stem.Length < 1 || optA.Length < 1 || optB.Length < 1 || optC.Length < 1 || optD.Length < 1)
+            {
+                return Task.FromResult(TeacherMutationUiResult.Validation(
+                    "Enter a question prompt and fill in all four options (A to D)."));
+            }
+
+            if (correct is not ("A" or "B" or "C" or "D"))
+            {
+                return Task.FromResult(TeacherMutationUiResult.Validation(
+                    "Select exactly one correct answer (A, B, C, or D)."));
+            }
+
+            var nextQuestionNo = quiz.Questions.Count == 0
+                ? 1
+                : quiz.Questions.Max(q => q.QuestionNo) + 1;
+
+            var question = new QuestionRecord
+            {
+                QuestionId = AllocateQuestionId(),
+                QuizId = quiz.QuizId,
+                QuestionNo = nextQuestionNo,
+                Stem = stem
+            };
+
+            var options = new[]
+            {
+                ("A", optA),
+                ("B", optB),
+                ("C", optC),
+                ("D", optD)
+            };
+
+            foreach (var (label, text) in options)
+            {
+                question.Choices.Add(new ChoiceRecord
+                {
+                    ChoiceId = AllocateChoiceId(),
+                    Label = label,
+                    ChoiceText = text,
+                    IsCorrect = string.Equals(label, correct, StringComparison.Ordinal)
+                });
+            }
+
+            quiz.Questions.Add(question);
+            quiz.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+            return Task.FromResult(TeacherMutationUiResult.Success(question.QuestionId));
+        }
+    }
+
     private void SeedDefaultFixtures()
     {
         var now = DateTimeOffset.UtcNow;
