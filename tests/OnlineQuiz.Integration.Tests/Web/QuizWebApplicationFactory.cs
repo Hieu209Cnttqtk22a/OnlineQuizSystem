@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using OnlineQuiz.Application.Abstractions;
 using OnlineQuiz.Application.Features.Authentication.SignIn;
 using OnlineQuizSystem.Web;
 using OnlineQuizSystem.Web.Security;
@@ -121,6 +122,22 @@ public sealed class QuizWebApplicationFactory : WebApplicationFactory<Program>
 
                         context.Response.ContentType = "text/plain";
                         await context.Response.WriteAsync($"{id}|{name}|{role}|{fullName}");
+                        return;
+                    }
+
+                    if (context.Request.Path.Equals("/__test/current-user", StringComparison.OrdinalIgnoreCase)
+                        && HttpMethods.IsGet(context.Request.Method))
+                    {
+                        var authentication = await context.AuthenticateAsync(QuizAuthDefaults.CookieScheme);
+                        if (authentication.Principal is not null)
+                        {
+                            context.User = authentication.Principal;
+                        }
+
+                        var currentUser = context.RequestServices.GetRequiredService<ICurrentUser>();
+                        context.Response.ContentType = "text/plain";
+                        await context.Response.WriteAsync(
+                            $"{currentUser.IsAuthenticated}|{currentUser.UserId}|{currentUser.Username}|{currentUser.Role}");
                         return;
                     }
 

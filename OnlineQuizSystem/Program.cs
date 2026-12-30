@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
+using OnlineQuiz.Application.Abstractions;
 using OnlineQuiz.Application.Features.Authentication.SignIn;
 using OnlineQuiz.Infrastructure;
 using OnlineQuiz.Infrastructure.Persistence;
@@ -16,6 +17,8 @@ builder.Services.AddRazorPages(options =>
 });
 builder.Services.AddScoped<ISignInUseCase, SignInUseCase>();
 builder.Services.AddScoped<ICookieSignInService, CookieSignInService>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
 
 builder.Services.AddAuthentication(QuizAuthDefaults.CookieScheme)
     .AddCookie(QuizAuthDefaults.CookieScheme, options =>
