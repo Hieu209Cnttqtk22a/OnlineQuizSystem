@@ -1,18 +1,23 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using OnlineQuiz.Application.Features.Authentication.SignIn;
 using OnlineQuiz.Infrastructure;
 using OnlineQuiz.Infrastructure.Persistence;
 using OnlineQuiz.Infrastructure.Persistence.Seed;
 using OnlineQuizSystem.Services.Abstractions;
 using OnlineQuizSystem.Services.InMemory;
 using OnlineQuizSystem.Web;
+using OnlineQuizSystem.Web.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.TryAddSingleton<IAuthUiGateway, InMemoryAuthUiGateway>();
 builder.Services.TryAddSingleton<InMemoryQuizUiStore>();
 builder.Services.TryAddSingleton<ITeacherQuizUiService>(sp => sp.GetRequiredService<InMemoryQuizUiStore>());
+
+builder.Services.AddScoped<ISignInUseCase, SignInUseCase>();
+builder.Services.AddScoped<ICookieSignInService, CookieSignInService>();
 
 builder.Services
     .AddAuthentication(QuizAuthDefaults.CookieScheme)
@@ -23,7 +28,7 @@ builder.Services
         options.AccessDeniedPath = QuizAuthDefaults.AccessDeniedPath;
         options.ExpireTimeSpan = QuizAuthDefaults.CookieLifetime;
         options.SlidingExpiration = true;
-        options.Cookie.Name = "OnlineQuiz.Auth";
+        options.Cookie.Name = QuizAuthDefaults.CookieName;
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
