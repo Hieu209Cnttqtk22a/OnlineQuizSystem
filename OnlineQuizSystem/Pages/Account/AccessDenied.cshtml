@@ -1,0 +1,36 @@
+@page
+@model OnlineQuizSystem.Pages.Account.AccessDeniedModel
+@using OnlineQuizSystem.Web
+@{
+    ViewData["Title"] = "Access denied";
+    ViewData["ActiveSection"] = "Access denied";
+}
+
+<section class="qr-panel qr-max-lg" style="margin: 1rem auto; width: 100%;" aria-labelledby="access-denied-heading">
+    <div class="qr-empty">
+        <span class="qr-empty-icon is-danger" aria-hidden="true">
+            @UiIcons.Render("lock", 24)
+        </span>
+        <span class="qr-badge qr-badge-draft">HTTP 403 &middot; Forbidden</span>
+        <h1 id="access-denied-heading" class="qr-empty-title">Access denied</h1>
+        <p class="qr-empty-desc">
+            This page is not available to your account role. You do not have permission to perform this action.
+        </p>
+        <div class="qr-empty-actions">
+            @if (Model.IsSignedIn && !string.IsNullOrWhiteSpace(Model.ReturnWorkspacePath))
+            {
+                <a href="@Model.ReturnWorkspacePath" class="qr-btn qr-btn-primary">
+                    @UiIcons.Render("back", 17)
+                    <span>Return to workspace</span>
+                </a>
+            }
+            else
+            {
+                <a href="@QuizAuthDefaults.LoginPath" class="qr-btn qr-btn-primary">
+                    <span>Sign in</span>
+                    @UiIcons.Render("arrow", 17)
+                </a>
+            }
+        </div>
+    </div>
+</section>

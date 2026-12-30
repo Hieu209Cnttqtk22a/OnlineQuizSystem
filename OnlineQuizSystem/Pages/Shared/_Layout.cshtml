@@ -1,51 +1,170 @@
-﻿<!DOCTYPE html>
+﻿@using OnlineQuizSystem.Web
+@{
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var isTeacher = User.IsTeacher();
+    var isStudent = User.IsStudent();
+    var hasRoleWorkspace = isAuthenticated && (isTeacher || isStudent);
+    var useAuthShell = ViewData["UseAuthShell"] is bool flag ? flag : hasRoleWorkspace;
+    var currentPath = Context.Request.Path.Value ?? string.Empty;
+    var pageTitle = ViewData["Title"]?.ToString();
+    var fullTitle = string.IsNullOrWhiteSpace(pageTitle) ? "Quizroom" : $"{pageTitle} - Quizroom";
+    var activeSection = ViewData["ActiveSection"]?.ToString();
+
+    if (string.IsNullOrWhiteSpace(activeSection))
+    {
+        if (isTeacher)
+        {
+            activeSection = currentPath.StartsWith("/Teacher/Results", StringComparison.OrdinalIgnoreCase)
+                ? "Class results"
+                : "My quizzes";
+        }
+        else if (isStudent)
+        {
+            activeSection = currentPath.StartsWith("/Student/History", StringComparison.OrdinalIgnoreCase)
+                || currentPath.StartsWith("/Student/Result", StringComparison.OrdinalIgnoreCase)
+                ? "My history"
+                : "Quiz catalog";
+        }
+        else
+        {
+            activeSection = "Workspace";
+        }
+    }
+
+    var roleHomePath = User.GetWorkspaceHomePath();
+    var roleName = User.GetRole();
+    var displayName = User.GetDisplayName();
+    var initials = User.GetInitials();
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - OnlineQuizSystem</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <title>@fullTitle</title>
+    <link rel="icon" href="~/favicon.ico" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/OnlineQuizSystem.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container">
-                <a class="navbar-brand" asp-area="" asp-page="/Index">OnlineQuizSystem</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Privacy">Privacy</a>
-                        </li>
-                    </ul>
+    <a href="#main" class="qr-skip-link">Skip to content</a>
+
+    @if (useAuthShell && hasRoleWorkspace)
+    {
+        <div class="qr-shell">
+            <aside class="qr-sidebar" aria-label="Primary sidebar">
+                <div class="qr-sidebar-top">
+                    <a href="@roleHomePath" class="qr-brand" aria-label="Quizroom home">
+                        <span class="qr-brand-mark">@UiIcons.Render("logo", 22)</span>
+                        <span>
+                            <span class="qr-brand-name">Quizroom<span class="qr-brand-dot">.</span></span>
+                            <span class="qr-brand-tagline">Classroom assessment</span>
+                        </span>
+                    </a>
+                    <div class="qr-sidebar-mobile-actions">
+                        <span class="qr-role-pill">
+                            <span class="qr-dot"></span>@roleName
+                        </span>
+                    </div>
                 </div>
+
+                <div class="qr-nav-label">Workspace</div>
+                <nav aria-label="Workspace" class="qr-nav">
+                    @if (isTeacher)
+                    {
+                        var isQuizzesActive = string.Equals(activeSection, "My quizzes", StringComparison.OrdinalIgnoreCase);
+                        var isResultsActive = string.Equals(activeSection, "Class results", StringComparison.OrdinalIgnoreCase);
+                        <a href="/Teacher/Quizzes"
+                           class="qr-nav-link @(isQuizzesActive ? "is-active" : string.Empty)"
+                           aria-current="@(isQuizzesActive ? "page" : null)">
+                            @UiIcons.Render("grid", 19)
+                            <span>My quizzes</span>
+                        </a>
+                        <a href="/Teacher/Results"
+                           class="qr-nav-link @(isResultsActive ? "is-active" : string.Empty)"
+                           aria-current="@(isResultsActive ? "page" : null)">
+                            @UiIcons.Render("chart", 19)
+                            <span>Class results</span>
+                        </a>
+                    }
+                    else if (isStudent)
+                    {
+                        var isCatalogActive = string.Equals(activeSection, "Quiz catalog", StringComparison.OrdinalIgnoreCase);
+                        var isHistoryActive = string.Equals(activeSection, "My history", StringComparison.OrdinalIgnoreCase);
+                        <a href="/Student/Quizzes"
+                           class="qr-nav-link @(isCatalogActive ? "is-active" : string.Empty)"
+                           aria-current="@(isCatalogActive ? "page" : null)">
+                            @UiIcons.Render("grid", 19)
+                            <span>Quiz catalog</span>
+                        </a>
+                        <a href="/Student/History"
+                           class="qr-nav-link @(isHistoryActive ? "is-active" : string.Empty)"
+                           aria-current="@(isHistoryActive ? "page" : null)">
+                            @UiIcons.Render("history", 19)
+                            <span>My history</span>
+                        </a>
+                    }
+                </nav>
+
+                <div class="qr-sidebar-footer">
+                    <div class="qr-user-card">
+                        <span class="qr-avatar" aria-hidden="true">@initials</span>
+                        <div class="qr-user-meta">
+                            <div class="qr-user-name">@displayName</div>
+                            <div class="qr-user-role">@roleName</div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <div class="qr-content-col">
+                <header class="qr-topbar">
+                    <div class="qr-breadcrumb">
+                        <span class="qr-breadcrumb-root">Workspace</span>
+                        @UiIcons.Render("chevron", 14)
+                        <span class="qr-breadcrumb-current">@activeSection</span>
+                    </div>
+                    <span class="qr-role-pill">
+                        <span class="qr-dot"></span>@roleName view
+                    </span>
+                </header>
+
+                <main id="main" tabindex="-1" class="qr-main">
+                    @RenderBody()
+                    <footer class="qr-footer">
+                        <div class="qr-footer-inner">
+                            <span>Quizroom &middot; Classroom assessment</span>
+                            <span>Online Quiz System</span>
+                        </div>
+                    </footer>
+                </main>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - OnlineQuizSystem - <a asp-area="" asp-page="/Privacy">Privacy</a>
         </div>
-    </footer>
+    }
+    else
+    {
+        <div class="qr-standalone-shell">
+            @if (ViewData["HideStandaloneHeader"] is not true)
+            {
+                <header class="qr-standalone-header">
+                    <a href="/" class="qr-brand" aria-label="Quizroom home">
+                        <span class="qr-brand-mark">@UiIcons.Render("logo", 22)</span>
+                        <span>
+                            <span class="qr-brand-name">Quizroom<span class="qr-brand-dot">.</span></span>
+                            <span class="qr-brand-tagline">Classroom assessment</span>
+                        </span>
+                    </a>
+                    @if (!isAuthenticated)
+                    {
+                        <a href="@QuizAuthDefaults.LoginPath" class="qr-btn qr-btn-secondary">Sign in</a>
+                    }
+                </header>
+            }
 
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+            <main id="main" tabindex="-1" class="qr-standalone-main">
+                @RenderBody()
+            </main>
+        </div>
+    }
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>
