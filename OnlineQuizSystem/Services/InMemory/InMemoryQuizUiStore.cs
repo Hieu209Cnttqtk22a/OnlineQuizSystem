@@ -331,6 +331,139 @@ public sealed class InMemoryQuizUiStore : ITeacherQuizUiService, IStudentQuizUiS
         }
     }
 
+    public Task<TeacherQuestionEditContext?> GetTeacherQuestionForEditAsync(
+        int teacherId,
+        int quizId,
+        int questionId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_sync)
+        {
+            var quiz = _quizzes.FirstOrDefault(q => q.QuizId == quizId && q.TeacherId == teacherId);
+            if (quiz is null)
+            {
+                return Task.FromResult<TeacherQuestionEditContext?>(null);
+            }
+
+            var question = quiz.Questions.FirstOrDefault(q => q.QuestionId == questionId);
+            if (question is null)
+            {
+                return Task.FromResult<TeacherQuestionEditContext?>(null);
+            }
+
+            var mappedQuestion = new TeacherQuestionItem(
+                question.QuestionId,
+                question.QuestionNo,
+                question.Stem,
+                question.Choices
+                    .OrderBy(c => c.Label, StringComparer.Ordinal)
+                    .Select(c => new TeacherChoiceItem(c.ChoiceId, c.Label, c.ChoiceText, c.IsCorrect))
+                    .ToList());
+
+            return Task.FromResult<TeacherQuestionEditContext?>(new TeacherQuestionEditContext(
+                quiz.QuizId,
+                quiz.Title,
+                quiz.Status,
+                mappedQuestion));
+        }
+    }
+
+    public Task<TeacherMutationUiResult> UpdateDraftQuestionAsync(
+        int teacherId,
+        int quizId,
+        int questionId,
+        UpdateDraftQuestionRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var stem = request.Stem?.Trim() ?? string.Empty;
+        var optA = request.OptionA?.Trim() ?? string.Empty;
+        var optB = request.OptionB?.Trim() ?? string.Empty;
+        var optC = request.OptionC?.Trim() ?? string.Empty;
+        var optD = request.OptionD?.Trim() ?? string.Empty;
+        var correct = request.CorrectLabel?.Trim().ToUpperInvariant() ?? string.Empty;
+
+        lock (_sync)
+        {
+            var quiz = _quizzes.FirstOrDefault(q => q.QuizId == quizId && q.TeacherId == teacherId);
+            if (quiz is null)
+            {
+                return Task.FromResult(TeacherMutationUiResult.NotFound());
+            }
+
+            var question = quiz.Questions.FirstOrDefault(q => q.QuestionId == questionId);
+            if (question is null)
+            {
+                return Task.FromResult(TeacherMutationUiResult.NotFound());
+            }
+
+            if (!string.Equals(quiz.Status, QuizStatusNames.Draft, StringComparison.Ordinal))
+            {
+                return Task.FromResult(TeacherMutationUiResult.Locked(
+                    "Published quizzes and their answer keys are permanently locked."));
+            }
+
+            if (stem.Length < 1 || optA.Length < 1 || optB.Length < 1 || optC.Length < 1 || optD.Length < 1)
+            {
+                return Task.FromResult(TeacherMutationUiResult.Validation(
+                    "Enter a question prompt and fill in all four options (A to D)."));
+            }
+
+            if (correct is not ("A" or "B" or "C" or "D"))
+            {
+                return Task.FromResult(TeacherMutationUiResult.Validation(
+                    "Select exactly one correct answer (A, B, C, or D)."));
+            }
+
+            // Reset existing correct flags first to preserve single-correct-key invariant during switch
+            foreach (var existing in question.Choices)
+            {
+                existing.IsCorrect = false;
+            }
+
+            var optionMap = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["A"] = optA,
+                ["B"] = optB,
+                ["C"] = optC,
+                ["D"] = optD
+            };
+
+            question.Stem = stem;
+
+            foreach (var label in new[] { "A", "B", "C", "D" })
+            {
+                var choice = question.Choices.FirstOrDefault(c =>
+                    string.Equals(c.Label, label, StringComparison.OrdinalIgnoreCase));
+                if (choice is null)
+                {
+                    choice = new ChoiceRecord
+                    {
+                        ChoiceId = AllocateChoiceId(),
+                        Label = label,
+                        ChoiceText = optionMap[label],
+                        IsCorrect = false
+                    };
+                    question.Choices.Add(choice);
+                }
+                else
+                {
+                    choice.ChoiceText = optionMap[label];
+                }
+            }
+
+            var newCorrectChoice = question.Choices.Single(c =>
+                string.Equals(c.Label, correct, StringComparison.OrdinalIgnoreCase));
+            newCorrectChoice.IsCorrect = true;
+
+            quiz.UpdatedAtUtc = DateTimeOffset.UtcNow;
+            return Task.FromResult(TeacherMutationUiResult.Success(question.QuestionId));
+        }
+    }
+
     public Task<IReadOnlyList<StudentQuizCatalogItem>> GetPublishedCatalogAsync(
         int studentId,
         CancellationToken cancellationToken = default)
