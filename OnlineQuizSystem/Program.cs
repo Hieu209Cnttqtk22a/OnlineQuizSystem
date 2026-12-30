@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using OnlineQuiz.Application.Features.Authentication.SignIn;
 using OnlineQuiz.Infrastructure;
@@ -8,7 +9,11 @@ using OnlineQuizSystem.Web.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages(options =>
+{
+    options.Conventions.AuthorizeFolder("/Teacher", QuizRoles.TeacherOnlyPolicy);
+    options.Conventions.AuthorizeFolder("/Student", QuizRoles.StudentOnlyPolicy);
+});
 builder.Services.AddScoped<ISignInUseCase, SignInUseCase>();
 builder.Services.AddScoped<ICookieSignInService, CookieSignInService>();
 
@@ -23,7 +28,29 @@ builder.Services.AddAuthentication(QuizAuthDefaults.CookieScheme)
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.Events = new CookieAuthenticationEvents
+        {
+            OnRedirectToAccessDenied = context =>
+            {
+                if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    return Task.CompletedTask;
+                }
+
+                context.Response.Redirect(context.RedirectUri);
+                return Task.CompletedTask;
+            }
+        };
     });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(QuizRoles.TeacherOnlyPolicy, policy =>
+        policy.RequireAuthenticatedUser().RequireRole(QuizRoles.Teacher));
+    options.AddPolicy(QuizRoles.StudentOnlyPolicy, policy =>
+        policy.RequireAuthenticatedUser().RequireRole(QuizRoles.Student));
+});
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? "Data Source=onlinequiz.db";
