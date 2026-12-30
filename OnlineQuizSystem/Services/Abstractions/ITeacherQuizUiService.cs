@@ -92,6 +92,30 @@ public sealed record TeacherMutationUiResult(
         => new(false, TeacherMutationFailureKind.Locked, message);
 }
 
+public sealed record PublishReadinessResult(
+    TeacherQuizDetail Quiz,
+    bool CanPublish,
+    IReadOnlyList<string> ValidationIssues);
+
+public sealed record PublishQuizUiResult(
+    bool Succeeded,
+    TeacherMutationFailureKind FailureKind,
+    IReadOnlyList<string> ValidationIssues,
+    string? ErrorMessage)
+{
+    public static PublishQuizUiResult Success()
+        => new(true, TeacherMutationFailureKind.None, Array.Empty<string>(), null);
+
+    public static PublishQuizUiResult NotFound()
+        => new(false, TeacherMutationFailureKind.NotFound, Array.Empty<string>(), "Quiz not found.");
+
+    public static PublishQuizUiResult Locked(string message)
+        => new(false, TeacherMutationFailureKind.Locked, Array.Empty<string>(), message);
+
+    public static PublishQuizUiResult Invalid(IReadOnlyList<string> issues)
+        => new(false, TeacherMutationFailureKind.Validation, issues, issues.FirstOrDefault() ?? "Quiz is not ready to publish.");
+}
+
 public interface ITeacherQuizUiService
 {
     Task<TeacherDashboardData> GetTeacherDashboardAsync(
@@ -114,5 +138,15 @@ public interface ITeacherQuizUiService
         int teacherId,
         int quizId,
         AddMcqQuestionRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<PublishReadinessResult?> GetPublishReadinessAsync(
+        int teacherId,
+        int quizId,
+        CancellationToken cancellationToken = default);
+
+    Task<PublishQuizUiResult> PublishQuizAsync(
+        int teacherId,
+        int quizId,
         CancellationToken cancellationToken = default);
 }
