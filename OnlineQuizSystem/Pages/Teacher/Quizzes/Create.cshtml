@@ -1,0 +1,52 @@
+@page
+@model OnlineQuizSystem.Pages.Teacher.Quizzes.CreateModel
+@using OnlineQuizSystem.Web
+@{
+    ViewData["Title"] = "Create a quiz";
+    ViewData["ActiveSection"] = "My quizzes";
+}
+
+<a asp-page="/Teacher/Quizzes/Index" class="qr-back-link">
+    @UiIcons.Render("back", 17)
+    <span>My quizzes</span>
+</a>
+
+<div class="qr-page-heading">
+    <div class="qr-page-heading-copy">
+        <div class="qr-eyebrow">Teacher workspace</div>
+        <h1 class="qr-title">Create a quiz</h1>
+        <p class="qr-subtitle">
+            Start with a title. Your new quiz is saved as a Draft so you can add questions before publishing.
+        </p>
+    </div>
+</div>
+
+<section class="qr-panel qr-panel-pad-lg qr-max-md qr-mt-6" aria-labelledby="create-quiz-form-title">
+    <h2 id="create-quiz-form-title" class="qr-sr-only">New draft quiz details</h2>
+
+    <form method="post" class="qr-form-stack" novalidate>
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+        {
+            <div role="alert" class="qr-alert qr-alert-error">
+                @Model.ErrorMessage
+            </div>
+        }
+
+        <div class="qr-field">
+            <label asp-for="Input.Title" class="qr-label">Quiz title</label>
+            <input asp-for="Input.Title"
+                   class="qr-control"
+                   placeholder="e.g. Week 1 Math Quiz"
+                   maxlength="120"
+                   aria-invalid="@(ViewData.ModelState["Input.Title"]?.Errors.Count > 0 ? "true" : null)" />
+            <span asp-validation-for="Input.Title" class="qr-field-error"></span>
+        </div>
+
+        <div class="qr-form-actions">
+            <button type="submit" class="qr-btn qr-btn-primary">
+                <span>Save draft</span>
+            </button>
+            <a asp-page="/Teacher/Quizzes/Index" class="qr-btn qr-btn-secondary">Cancel</a>
+        </div>
+    </form>
+</section>

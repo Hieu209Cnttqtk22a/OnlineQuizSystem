@@ -7,6 +7,8 @@ using OnlineQuizSystem.Web;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.TryAddSingleton<IAuthUiGateway, InMemoryAuthUiGateway>();
+builder.Services.TryAddSingleton<InMemoryQuizUiStore>();
+builder.Services.TryAddSingleton<ITeacherQuizUiService>(sp => sp.GetRequiredService<InMemoryQuizUiStore>());
 
 builder.Services
     .AddAuthentication(QuizAuthDefaults.CookieScheme)
