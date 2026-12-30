@@ -310,6 +310,74 @@ namespace OnlineQuiz.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("OnlineQuiz.Infrastructure.Persistence.Views.AttemptSummaryRow", b =>
+                {
+                    b.Property<int>("AttemptId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("attempt_id");
+
+                    b.Property<int?>("CorrectCount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("correct_count");
+
+                    b.Property<DateTime?>("GradedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("graded_at");
+
+                    b.Property<int>("QuizId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("quiz_id");
+
+                    b.Property<string>("QuizStatus")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("quiz_status");
+
+                    b.Property<string>("QuizTitle")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("quiz_title");
+
+                    b.Property<decimal?>("ScorePct")
+                        .HasColumnType("NUMERIC")
+                        .HasColumnName("score_pct");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("status");
+
+                    b.Property<string>("StudentFullName")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("student_full_name");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("student_id");
+
+                    b.Property<string>("StudentUsername")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("student_username");
+
+                    b.Property<DateTime?>("SubmittedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<int>("TeacherId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("teacher_id");
+
+                    b.Property<int?>("TotalCount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("total_count");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("v_attempt_summary", (string)null);
+                });
+
             modelBuilder.Entity("OnlineQuiz.Domain.Entities.Answer", b =>
                 {
                     b.HasOne("OnlineQuiz.Domain.Entities.Attempt", "Attempt")
