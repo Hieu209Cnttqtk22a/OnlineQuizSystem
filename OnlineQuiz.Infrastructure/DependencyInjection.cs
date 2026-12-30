@@ -11,10 +11,12 @@ namespace OnlineQuiz.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, Func<IServiceProvider, string> connectionStringProvider)
     {
-        services.AddDbContext<QuizDbContext>(options =>
-            options.UseSqlite(BuildConnectionString(connectionString)));
+        ArgumentNullException.ThrowIfNull(connectionStringProvider);
+
+        services.AddDbContext<QuizDbContext>((provider, options) =>
+            options.UseSqlite(BuildConnectionString(connectionStringProvider(provider))));
 
         services.AddScoped<IUserRepository, EfUserRepository>();
         services.AddScoped<IdentityPasswordHasher>();
