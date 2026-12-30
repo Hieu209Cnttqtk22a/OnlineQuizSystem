@@ -4,6 +4,7 @@
   <Project Path="OnlineQuiz.Infrastructure/OnlineQuiz.Infrastructure.csproj" />
   <Project Path="OnlineQuizSystem/OnlineQuizSystem.csproj" />
   <Project Path="tests/OnlineQuiz.Domain.Tests/OnlineQuiz.Domain.Tests.csproj" />
+  <Project Path="tests/OnlineQuiz.Application.Tests/OnlineQuiz.Application.Tests.csproj" />
   <Project Path="tests/OnlineQuiz.Integration.Tests/OnlineQuiz.Integration.Tests.csproj" />
   <Project Path="tests/OnlineQuiz.Web.Tests/OnlineQuiz.Web.Tests.csproj" />
 </Solution>

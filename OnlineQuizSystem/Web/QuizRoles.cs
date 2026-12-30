@@ -15,6 +15,7 @@ public static class QuizRoles
 public static class QuizAuthDefaults
 {
     public const string CookieScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+    public const string CookieName = "OnlineQuiz.Auth";
     public const string LoginPath = "/Account/Login";
     public const string LogoutPath = "/Account/Logout";
     public const string AccessDeniedPath = "/Account/AccessDenied";
