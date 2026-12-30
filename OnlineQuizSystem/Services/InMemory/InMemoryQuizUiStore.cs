@@ -395,6 +395,206 @@ public sealed class InMemoryQuizUiStore : ITeacherQuizUiService, IStudentQuizUiS
         }
     }
 
+    public Task<StudentTakeSession?> GetTakeSessionAsync(
+        int studentId,
+        int quizId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_sync)
+        {
+            var quiz = _quizzes.FirstOrDefault(q =>
+                q.QuizId == quizId && string.Equals(q.Status, QuizStatusNames.Published, StringComparison.Ordinal));
+            if (quiz is null)
+            {
+                return Task.FromResult<StudentTakeSession?>(null);
+            }
+
+            var activeAttempt = _attempts
+                .Where(a => a.QuizId == quiz.QuizId
+                    && a.StudentId == studentId
+                    && a.Status == AttemptStatusNames.InProgress)
+                .OrderByDescending(a => a.AttemptId)
+                .FirstOrDefault();
+
+            var questions = quiz.Questions
+                .OrderBy(q => q.QuestionNo)
+                .ThenBy(q => q.QuestionId)
+                .Select(q => new StudentQuestionItem(
+                    q.QuestionId,
+                    q.QuestionNo,
+                    q.Stem,
+                    q.Choices
+                        .OrderBy(c => c.Label, StringComparer.Ordinal)
+                        .Select(c => new StudentChoiceItem(c.ChoiceId, c.Label, c.ChoiceText))
+                        .ToList()))
+                .ToList();
+
+            var savedAnswers = activeAttempt is null
+                ? new Dictionary<int, int>()
+                : new Dictionary<int, int>(activeAttempt.SelectedChoicesByQuestionId);
+
+            var session = new StudentTakeSession(
+                quiz.QuizId,
+                quiz.Title,
+                activeAttempt?.AttemptId,
+                activeAttempt?.Status,
+                questions,
+                savedAnswers);
+
+            return Task.FromResult<StudentTakeSession?>(session);
+        }
+    }
+
+    public Task<StartAttemptUiResult> StartOrResumeAttemptAsync(
+        int studentId,
+        string studentUsername,
+        string studentFullName,
+        int quizId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_sync)
+        {
+            var quiz = _quizzes.FirstOrDefault(q =>
+                q.QuizId == quizId && string.Equals(q.Status, QuizStatusNames.Published, StringComparison.Ordinal));
+            if (quiz is null)
+            {
+                return Task.FromResult(StartAttemptUiResult.NotFound());
+            }
+
+            var existing = _attempts
+                .Where(a => a.QuizId == quiz.QuizId
+                    && a.StudentId == studentId
+                    && a.Status == AttemptStatusNames.InProgress)
+                .OrderByDescending(a => a.AttemptId)
+                .FirstOrDefault();
+
+            if (existing is not null)
+            {
+                return Task.FromResult(StartAttemptUiResult.Success(existing.AttemptId));
+            }
+
+            var attempt = new AttemptRecord
+            {
+                AttemptId = AllocateAttemptId(),
+                QuizId = quiz.QuizId,
+                StudentId = studentId,
+                StudentUsername = studentUsername,
+                StudentFullName = studentFullName,
+                Status = AttemptStatusNames.InProgress,
+                StartedAtUtc = DateTimeOffset.UtcNow
+            };
+
+            _attempts.Add(attempt);
+            return Task.FromResult(StartAttemptUiResult.Success(attempt.AttemptId));
+        }
+    }
+
+    public Task<SubmitAttemptUiResult> SubmitAttemptAsync(
+        int studentId,
+        int quizId,
+        int attemptId,
+        IReadOnlyDictionary<int, int> selectedChoicesByQuestionId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_sync)
+        {
+            var quiz = _quizzes.FirstOrDefault(q =>
+                q.QuizId == quizId && string.Equals(q.Status, QuizStatusNames.Published, StringComparison.Ordinal));
+            if (quiz is null)
+            {
+                return Task.FromResult(SubmitAttemptUiResult.NotFound());
+            }
+
+            var attempt = _attempts.FirstOrDefault(a =>
+                a.AttemptId == attemptId && a.QuizId == quizId && a.StudentId == studentId);
+            if (attempt is null)
+            {
+                return Task.FromResult(SubmitAttemptUiResult.NotFound());
+            }
+
+            if (!string.Equals(attempt.Status, AttemptStatusNames.InProgress, StringComparison.Ordinal))
+            {
+                return Task.FromResult(SubmitAttemptUiResult.Conflict(
+                    "This attempt has already been submitted.",
+                    attempt.AttemptId));
+            }
+
+            var questionsById = quiz.Questions.ToDictionary(q => q.QuestionId);
+            var validatedAnswers = new Dictionary<int, int>();
+
+            foreach (var (questionId, choiceId) in selectedChoicesByQuestionId)
+            {
+                if (!questionsById.TryGetValue(questionId, out var question))
+                {
+                    return Task.FromResult(SubmitAttemptUiResult.Validation(
+                        "One or more submitted answers do not belong to this quiz."));
+                }
+
+                var matchingChoice = question.Choices.FirstOrDefault(c => c.ChoiceId == choiceId);
+                if (matchingChoice is null)
+                {
+                    return Task.FromResult(SubmitAttemptUiResult.Validation(
+                        "One or more selected choices are invalid for the submitted question."));
+                }
+
+                validatedAnswers[questionId] = choiceId;
+            }
+
+            // Atomic in-memory transition: In Progress -> Submitted
+            attempt.SelectedChoicesByQuestionId.Clear();
+            foreach (var (questionId, choiceId) in validatedAnswers)
+            {
+                attempt.SelectedChoicesByQuestionId[questionId] = choiceId;
+            }
+
+            attempt.SubmittedAtUtc = DateTimeOffset.UtcNow;
+            attempt.Status = AttemptStatusNames.Submitted;
+
+            return Task.FromResult(SubmitAttemptUiResult.Success(attempt.AttemptId));
+        }
+    }
+
+    public Task<StudentSubmissionConfirmation?> GetSubmittedConfirmationAsync(
+        int studentId,
+        int attemptId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_sync)
+        {
+            var attempt = _attempts.FirstOrDefault(a =>
+                a.AttemptId == attemptId
+                && a.StudentId == studentId
+                && a.Status == AttemptStatusNames.Submitted);
+            if (attempt is null || !attempt.SubmittedAtUtc.HasValue)
+            {
+                return Task.FromResult<StudentSubmissionConfirmation?>(null);
+            }
+
+            var quiz = _quizzes.FirstOrDefault(q => q.QuizId == attempt.QuizId);
+            if (quiz is null)
+            {
+                return Task.FromResult<StudentSubmissionConfirmation?>(null);
+            }
+
+            return Task.FromResult<StudentSubmissionConfirmation?>(new StudentSubmissionConfirmation(
+                attempt.AttemptId,
+                quiz.QuizId,
+                quiz.Title,
+                attempt.Status,
+                attempt.SelectedChoicesByQuestionId.Count,
+                quiz.Questions.Count,
+                attempt.SubmittedAtUtc.Value));
+        }
+    }
+
     private static TeacherQuizDetail MapTeacherQuizDetail(QuizRecord quiz)
     {
         var questions = quiz.Questions
