@@ -14,6 +14,10 @@ public sealed class QuizDbContext : DbContext
 
     public DbSet<Quiz> Quizzes => Set<Quiz>();
 
+    public DbSet<Question> Questions => Set<Question>();
+
+    public DbSet<Choice> Choices => Set<Choice>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(QuizDbContext).Assembly);

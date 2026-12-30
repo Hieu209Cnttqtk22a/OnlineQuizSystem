@@ -55,6 +55,9 @@ public sealed class QuizConfiguration : IEntityTypeConfiguration<Quiz>
             .HasConstraintName("fk_quizzes_teacher_id_users")
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.Navigation(quiz => quiz.Questions)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
         builder.HasIndex(quiz => quiz.TeacherId)
             .HasDatabaseName("ix_quizzes_teacher_id");
 
