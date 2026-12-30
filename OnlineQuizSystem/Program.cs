@@ -52,9 +52,9 @@ builder.Services.AddAuthorization(options =>
         policy.RequireAuthenticatedUser().RequireRole(QuizRoles.Student));
 });
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "Data Source=onlinequiz.db";
-builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddInfrastructure(provider =>
+    provider.GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection")
+    ?? "Data Source=onlinequiz.db");
 
 var app = builder.Build();
 
@@ -63,9 +63,9 @@ using (var scope = app.Services.CreateScope())
     var dbContext = scope.ServiceProvider.GetRequiredService<QuizDbContext>();
     dbContext.Database.Migrate();
 
-    if (builder.Configuration.GetValue<bool>("Seed:Enabled"))
+    if (app.Configuration.GetValue<bool>("Seed:Enabled"))
     {
-        var demoPassword = builder.Configuration["Seed:DemoPassword"];
+        var demoPassword = app.Configuration["Seed:DemoPassword"];
         if (!string.IsNullOrWhiteSpace(demoPassword))
         {
             await scope.ServiceProvider.GetRequiredService<DatabaseSeeder>().SeedUsersAsync(demoPassword);
