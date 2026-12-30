@@ -1,7 +1,12 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using OnlineQuizSystem.Services.Abstractions;
+using OnlineQuizSystem.Services.InMemory;
 using OnlineQuizSystem.Web;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.TryAddSingleton<IAuthUiGateway, InMemoryAuthUiGateway>();
 
 builder.Services
     .AddAuthentication(QuizAuthDefaults.CookieScheme)
