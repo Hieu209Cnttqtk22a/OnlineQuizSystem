@@ -54,7 +54,13 @@
                         : "Every publishable question requires a prompt, four choices A–D, and one correct answer.")
                 </div>
             </div>
+            <a asp-page="/Teacher/View" asp-route-id="@Model.Quiz.QuizId" class="qr-btn qr-btn-secondary">
+                @UiIcons.Render("list", 17)
+                <span>Preview quiz</span>
+            </a>
         </div>
+
+        <partial name="_TeacherQuestionList" model="Model.Quiz" />
 
         @if (isPublished)
         {

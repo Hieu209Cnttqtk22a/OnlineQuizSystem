@@ -1,0 +1,68 @@
+@model OnlineQuizSystem.Services.Abstractions.TeacherQuizDetail
+@using OnlineQuizSystem.Services.Abstractions
+@using OnlineQuizSystem.Web
+@{
+    var isPublished = string.Equals(Model.Status, QuizStatusNames.Published, StringComparison.Ordinal);
+}
+
+<section aria-labelledby="questions-list-heading" class="qr-stack">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem;">
+        <h2 id="questions-list-heading" class="qr-section-title">Questions (@Model.Questions.Count)</h2>
+    </div>
+
+    @if (Model.Questions.Count == 0)
+    {
+        <div class="qr-panel">
+            <div class="qr-empty">
+                <span class="qr-empty-icon" aria-hidden="true">@UiIcons.Render("file", 22)</span>
+                <h3 class="qr-empty-title">No questions yet</h3>
+                <p class="qr-empty-desc">
+                    @(isPublished
+                        ? "This quiz contains no questions."
+                        : "Add your first multiple-choice question to get this draft ready to publish.")
+                </p>
+            </div>
+        </div>
+    }
+    else
+    {
+        foreach (var question in Model.Questions)
+        {
+            var correctCount = question.Choices.Count(c => c.IsCorrect);
+            var isIncomplete = string.IsNullOrWhiteSpace(question.Stem)
+                || question.Choices.Count != 4
+                || question.Choices.Any(c => string.IsNullOrWhiteSpace(c.ChoiceText))
+                || correctCount != 1;
+
+            <article class="qr-panel qr-panel-pad" data-question-no="@question.QuestionNo">
+                <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:0.75rem;">
+                    <h3 class="qr-card-title" style="font-size:1rem;">
+                        @question.QuestionNo. @question.Stem
+                    </h3>
+                    @if (!isPublished && isIncomplete)
+                    {
+                        <span class="qr-badge qr-badge-draft">
+                            <span class="qr-badge-dot"></span>Incomplete (needs 4 options &amp; 1 key)
+                        </span>
+                    }
+                </div>
+
+                <ul class="qr-choice-grid" aria-label="Choices for question @question.QuestionNo">
+                    @foreach (var choice in question.Choices)
+                    {
+                        <li class="qr-choice-item @(choice.IsCorrect ? "is-correct" : string.Empty)">
+                            <span class="qr-font-bold">@choice.Label.</span>
+                            <span style="flex:1; min-width:0; word-break:break-word;">@choice.ChoiceText</span>
+                            @if (choice.IsCorrect)
+                            {
+                                <span aria-label="Correct answer" title="Correct answer">
+                                    @UiIcons.Render("check", 16)
+                                </span>
+                            }
+                        </li>
+                    }
+                </ul>
+            </article>
+        }
+    }
+</section>

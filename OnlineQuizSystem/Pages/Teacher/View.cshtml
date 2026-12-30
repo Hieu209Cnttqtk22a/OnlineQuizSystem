@@ -1,0 +1,76 @@
+@page "/Teacher/View/{id:int}"
+@model OnlineQuizSystem.Pages.Teacher.ViewModel
+@using OnlineQuizSystem.Services.Abstractions
+@using OnlineQuizSystem.Web
+@{
+    ViewData["Title"] = Model.Quiz is null ? "Quiz preview" : $"Preview {Model.Quiz.Title}";
+    ViewData["ActiveSection"] = "My quizzes";
+    var isPublished = Model.IsPublished;
+}
+
+<a asp-page="/Teacher/Quizzes/Index" class="qr-back-link">
+    @UiIcons.Render("back", 17)
+    <span>My quizzes</span>
+</a>
+
+@if (Model.Quiz is not null)
+{
+    <div class="qr-page-heading">
+        <div class="qr-page-heading-copy">
+            <div class="qr-eyebrow">@(isPublished ? "Published quiz" : "Draft quiz preview")</div>
+            <h1 class="qr-title">@Model.Quiz.Title</h1>
+            <p class="qr-subtitle">
+                @(isPublished
+                    ? "Read-only preview. Published quizzes and their answer keys are permanently locked."
+                    : "Read-only preview of your ordered questions and answer keys.")
+            </p>
+        </div>
+        <span class="qr-badge @(isPublished ? "qr-badge-published" : "qr-badge-draft")">
+            <span class="qr-badge-dot"></span>@Model.Quiz.Status
+        </span>
+    </div>
+
+    <div class="qr-stack qr-max-xl qr-mt-6">
+        @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+        {
+            <div role="status" class="qr-alert qr-alert-success">
+                @Model.StatusMessage
+            </div>
+        }
+
+        @if (isPublished)
+        {
+            <div class="qr-panel qr-panel-pad" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem;">
+                <div style="display:flex; align-items:center; gap:0.75rem;">
+                    <span class="qr-stat-icon qr-tint-pine" aria-hidden="true">@UiIcons.Render("lock", 20)</span>
+                    <div>
+                        <div class="qr-font-bold">Published &amp; locked</div>
+                        <div class="qr-subtitle" style="margin-top:0.15rem;">
+                            @if (Model.Quiz.PublishedAtUtc.HasValue)
+                            {
+                                <span>Published @Model.Quiz.PublishedAtUtc.Value.ToString("MMM dd, yyyy") &middot; Answer keys cannot be edited.</span>
+                            }
+                            else
+                            {
+                                <span>Answer keys cannot be edited after publication.</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <partial name="_TeacherQuestionList" model="Model.Quiz" />
+
+        <div class="qr-form-actions">
+            @if (!isPublished)
+            {
+                <a asp-page="/Teacher/Edit" asp-route-id="@Model.Quiz.QuizId" class="qr-btn qr-btn-primary">
+                    @UiIcons.Render("pen", 16)
+                    <span>Back to editor</span>
+                </a>
+            }
+            <a asp-page="/Teacher/Quizzes/Index" class="qr-btn qr-btn-secondary">Back to quizzes</a>
+        </div>
+    </div>
+}
