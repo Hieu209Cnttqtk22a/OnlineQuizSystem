@@ -160,4 +160,8 @@ public interface IStudentQuizUiService
         int studentId,
         int attemptId,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<StudentAttemptResultItem>> GetStudentAttemptHistoryAsync(
+        int studentId,
+        CancellationToken cancellationToken = default);
 }

@@ -166,5 +166,8 @@ public sealed class S4T04SubmitToGradeFlowTests
 
         public Task<StudentAttemptResultItem?> GetStudentAttemptResultAsync(int studentId, int attemptId, CancellationToken cancellationToken = default)
             => _inner.GetStudentAttemptResultAsync(studentId, attemptId, cancellationToken);
+
+        public Task<IReadOnlyList<StudentAttemptResultItem>> GetStudentAttemptHistoryAsync(int studentId, CancellationToken cancellationToken = default)
+            => _inner.GetStudentAttemptHistoryAsync(studentId, cancellationToken);
     }
 }

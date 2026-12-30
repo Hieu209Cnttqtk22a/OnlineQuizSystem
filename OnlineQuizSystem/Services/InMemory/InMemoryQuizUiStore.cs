@@ -700,6 +700,41 @@ public sealed class InMemoryQuizUiStore : ITeacherQuizUiService, IStudentQuizUiS
         }
     }
 
+    public Task<IReadOnlyList<StudentAttemptResultItem>> GetStudentAttemptHistoryAsync(
+        int studentId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_sync)
+        {
+            var quizTitles = _quizzes.ToDictionary(q => q.QuizId, q => q.Title);
+
+            IReadOnlyList<StudentAttemptResultItem> items = _attempts
+                .Where(a => a.StudentId == studentId
+                    && string.Equals(a.Status, AttemptStatusNames.Graded, StringComparison.Ordinal)
+                    && a.CorrectCount.HasValue
+                    && a.TotalCount.HasValue
+                    && a.ScorePct.HasValue
+                    && a.GradedAtUtc.HasValue)
+                .OrderByDescending(a => a.GradedAtUtc!.Value)
+                .ThenByDescending(a => a.AttemptId)
+                .Select(a => new StudentAttemptResultItem(
+                    a.AttemptId,
+                    a.QuizId,
+                    quizTitles.TryGetValue(a.QuizId, out var title) ? title : "Quiz",
+                    a.Status,
+                    a.CorrectCount!.Value,
+                    a.TotalCount!.Value,
+                    a.ScorePct!.Value,
+                    a.SubmittedAtUtc,
+                    a.GradedAtUtc!.Value))
+                .ToList();
+
+            return Task.FromResult(items);
+        }
+    }
+
     private static TeacherQuizDetail MapTeacherQuizDetail(QuizRecord quiz)
     {
         var questions = quiz.Questions

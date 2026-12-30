@@ -1,0 +1,88 @@
+@page "/Student/History"
+@model OnlineQuizSystem.Pages.Student.HistoryModel
+@using System.Globalization
+@using OnlineQuizSystem.Web
+@{
+    ViewData["Title"] = "My history";
+    ViewData["ActiveSection"] = "My history";
+}
+
+<div class="qr-page-heading">
+    <div class="qr-page-heading-copy">
+        <div class="qr-eyebrow">Student workspace</div>
+        <h1 class="qr-title">My history</h1>
+        <p class="qr-subtitle">
+            Review your graded quiz attempts, ordered newest first.
+        </p>
+    </div>
+    <a asp-page="/Student/Quizzes/Index" class="qr-btn qr-btn-secondary">
+        @UiIcons.Render("grid", 18)
+        <span>Quiz catalog</span>
+    </a>
+</div>
+
+<section class="qr-panel qr-mt-6" aria-label="Attempt history" style="overflow:hidden;">
+    @if (Model.Attempts.Count == 0)
+    {
+        <div class="qr-empty">
+            <span class="qr-empty-icon" aria-hidden="true">@UiIcons.Render("history", 22)</span>
+            <h2 class="qr-empty-title">No graded attempts yet</h2>
+            <p class="qr-empty-desc">
+                Take a published quiz to see your score and submission history here.
+            </p>
+            <div class="qr-empty-actions">
+                <a asp-page="/Student/Quizzes/Index" class="qr-btn qr-btn-primary">
+                    <span>Browse quiz catalog</span>
+                    @UiIcons.Render("arrow", 17)
+                </a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="qr-table-wrap">
+            <table class="qr-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Quiz</th>
+                        <th scope="col">Correct / total</th>
+                        <th scope="col">Score</th>
+                        <th scope="col">Graded</th>
+                        <th scope="col" class="qr-text-right"><span class="qr-sr-only">Result</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var attempt in Model.Attempts)
+                    {
+                        <tr data-attempt-id="@attempt.AttemptId">
+                            <th scope="row">
+                                <div class="qr-font-bold">@attempt.QuizTitle</div>
+                                <div style="margin-top:0.25rem;">
+                                    <span class="qr-badge qr-badge-graded">
+                                        <span class="qr-badge-dot"></span>@attempt.Status
+                                    </span>
+                                </div>
+                            </th>
+                            <td class="qr-nowrap">@attempt.CorrectCount / @attempt.TotalCount</td>
+                            <td class="qr-font-bold qr-text-pine qr-nowrap">
+                                @attempt.ScorePct.ToString("0.00", CultureInfo.InvariantCulture)%
+                            </td>
+                            <td class="qr-text-muted qr-nowrap">
+                                @attempt.GradedAtUtc.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture)
+                            </td>
+                            <td class="qr-text-right">
+                                <a asp-page="/Student/Result"
+                                   asp-route-attemptId="@attempt.AttemptId"
+                                   class="qr-btn qr-btn-ghost"
+                                   aria-label="View result for @attempt.QuizTitle">
+                                    <span>View</span>
+                                    @UiIcons.Render("chevron", 15)
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
