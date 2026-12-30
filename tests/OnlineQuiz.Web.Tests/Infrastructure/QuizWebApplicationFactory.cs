@@ -64,6 +64,27 @@ public sealed class QuizWebApplicationFactory : WebApplicationFactory<Program>
         return client;
     }
 
+    public async Task<HttpClient> CreateSignedInClientAsync(string username, string password)
+    {
+        var client = CreateNoRedirectClient();
+        var getHtml = await client.GetStringAsync(QuizAuthDefaults.LoginPath);
+        var token = ExtractAntiforgeryToken(getHtml);
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token,
+            ["Input.Username"] = username,
+            ["Input.Password"] = password
+        });
+
+        var postResponse = await client.PostAsync(QuizAuthDefaults.LoginPath, form);
+        if (postResponse.StatusCode != System.Net.HttpStatusCode.Redirect)
+        {
+            throw new InvalidOperationException($"Expected login redirect for '{username}', got {(int)postResponse.StatusCode}.");
+        }
+
+        return client;
+    }
+
     public static string ExtractAntiforgeryToken(string html)
     {
         var match = Regex.Match(

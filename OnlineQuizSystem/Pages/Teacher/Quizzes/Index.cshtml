@@ -1,0 +1,182 @@
+@page
+@model OnlineQuizSystem.Pages.Teacher.Quizzes.IndexModel
+@using OnlineQuizSystem.Services.Abstractions
+@using OnlineQuizSystem.Web
+@{
+    ViewData["Title"] = "My quizzes";
+    ViewData["ActiveSection"] = "My quizzes";
+}
+
+<section class="qr-hero" aria-labelledby="teacher-hero-heading">
+    <partial name="_QuizroomArtwork" />
+    <div class="qr-hero-content">
+        <span class="qr-hero-chip">
+            <span class="qr-dot"></span>Teacher workspace
+        </span>
+        <h1 id="teacher-hero-heading" class="qr-hero-title">Welcome back, @Model.TeacherFirstName.</h1>
+        <p class="qr-hero-subtitle">
+            Create draft quizzes, organize multiple-choice questions, and publish locked assessments for your class.
+        </p>
+        <div class="qr-hero-actions">
+            <a asp-page="/Teacher/Quizzes/Create" class="qr-btn qr-btn-primary">
+                @UiIcons.Render("plus", 18)
+                <span>Create quiz</span>
+            </a>
+        </div>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div role="status" class="qr-alert qr-alert-success qr-mt-5">
+        @Model.StatusMessage
+    </div>
+}
+
+<section aria-label="Quiz overview" class="qr-stat-grid">
+    <div class="qr-panel qr-stat-card">
+        <span class="qr-stat-icon qr-tint-pine" aria-hidden="true">@UiIcons.Render("file", 20)</span>
+        <div>
+            <div class="qr-stat-value">@Model.Dashboard.TotalQuizzes</div>
+            <div class="qr-stat-caption">Total quizzes</div>
+        </div>
+    </div>
+    <div class="qr-panel qr-stat-card">
+        <span class="qr-stat-icon qr-tint-green" aria-hidden="true">@UiIcons.Render("verified", 20)</span>
+        <div>
+            <div class="qr-stat-value">@Model.Dashboard.PublishedQuizzes</div>
+            <div class="qr-stat-caption">Published</div>
+        </div>
+    </div>
+    <div class="qr-panel qr-stat-card">
+        <span class="qr-stat-icon qr-tint-amber" aria-hidden="true">@UiIcons.Render("pen", 20)</span>
+        <div>
+            <div class="qr-stat-value">@Model.Dashboard.DraftQuizzes</div>
+            <div class="qr-stat-caption">Draft quizzes</div>
+        </div>
+    </div>
+    <div class="qr-panel qr-stat-card">
+        <span class="qr-stat-icon qr-tint-blue" aria-hidden="true">@UiIcons.Render("people", 20)</span>
+        <div>
+            <div class="qr-stat-value">@Model.Dashboard.TotalStudentAttempts</div>
+            <div class="qr-stat-caption">Student attempts</div>
+        </div>
+    </div>
+</section>
+
+<section class="qr-panel qr-mt-6" aria-labelledby="quiz-list-heading" style="overflow: hidden;">
+    <div class="qr-toolbar">
+        <div>
+            <h2 id="quiz-list-heading" class="qr-section-title">My quizzes</h2>
+            <p class="qr-subtitle" style="margin-top: 0.25rem;">Manage your draft and published assessments.</p>
+        </div>
+
+        <form method="get" class="qr-search-form" role="search">
+            @if (!string.IsNullOrWhiteSpace(Model.StatusFilter))
+            {
+                <input type="hidden" name="status" value="@Model.StatusFilter" />
+            }
+            <label class="qr-search-wrap">
+                <span class="qr-sr-only">Search quizzes</span>
+                <span class="qr-search-icon" aria-hidden="true">@UiIcons.Render("search", 18)</span>
+                <input type="search"
+                       name="q"
+                       value="@Model.SearchQuery"
+                       class="qr-control qr-search-input"
+                       placeholder="Search quizzes..." />
+            </label>
+            <button type="submit" class="qr-btn qr-btn-secondary">Filter</button>
+        </form>
+    </div>
+
+    <div class="qr-filter-bar" role="navigation" aria-label="Filter quizzes by status">
+        <a asp-page="/Teacher/Quizzes/Index"
+           asp-route-q="@Model.SearchQuery"
+           class="qr-filter-tab @(string.IsNullOrEmpty(Model.StatusFilter) ? "is-active" : string.Empty)"
+           aria-current="@(string.IsNullOrEmpty(Model.StatusFilter) ? "page" : null)">
+            <span>All quizzes</span>
+            <span class="qr-count-pill">@Model.Dashboard.TotalQuizzes</span>
+        </a>
+        <a asp-page="/Teacher/Quizzes/Index"
+           asp-route-status="@QuizStatusNames.Published"
+           asp-route-q="@Model.SearchQuery"
+           class="qr-filter-tab @(string.Equals(Model.StatusFilter, QuizStatusNames.Published, StringComparison.OrdinalIgnoreCase) ? "is-active" : string.Empty)"
+           aria-current="@(string.Equals(Model.StatusFilter, QuizStatusNames.Published, StringComparison.OrdinalIgnoreCase) ? "page" : null)">
+            <span>Published</span>
+            <span class="qr-count-pill">@Model.Dashboard.PublishedQuizzes</span>
+        </a>
+        <a asp-page="/Teacher/Quizzes/Index"
+           asp-route-status="@QuizStatusNames.Draft"
+           asp-route-q="@Model.SearchQuery"
+           class="qr-filter-tab @(string.Equals(Model.StatusFilter, QuizStatusNames.Draft, StringComparison.OrdinalIgnoreCase) ? "is-active" : string.Empty)"
+           aria-current="@(string.Equals(Model.StatusFilter, QuizStatusNames.Draft, StringComparison.OrdinalIgnoreCase) ? "page" : null)">
+            <span>Draft</span>
+            <span class="qr-count-pill">@Model.Dashboard.DraftQuizzes</span>
+        </a>
+    </div>
+
+    @if (Model.Dashboard.Quizzes.Count == 0)
+    {
+        <div class="qr-empty">
+            <span class="qr-empty-icon" aria-hidden="true">@UiIcons.Render("file", 22)</span>
+            <h3 class="qr-empty-title">No quizzes found</h3>
+            <p class="qr-empty-desc">
+                @(Model.Dashboard.TotalQuizzes == 0
+                    ? "Create your first draft quiz to begin authoring multiple-choice questions."
+                    : "Try a different search term or choose another status filter.")
+            </p>
+            <div class="qr-empty-actions">
+                <a asp-page="/Teacher/Quizzes/Create" class="qr-btn qr-btn-primary">
+                    @UiIcons.Render("plus", 18)
+                    <span>Create quiz</span>
+                </a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="qr-table-wrap">
+            <table class="qr-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Quiz title</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Questions</th>
+                        <th scope="col">Last updated</th>
+                        <th scope="col" class="qr-text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var quiz in Model.Dashboard.Quizzes)
+                    {
+                        var isDraft = string.Equals(quiz.Status, QuizStatusNames.Draft, StringComparison.Ordinal);
+                        var badgeClass = isDraft ? "qr-badge-draft" : "qr-badge-published";
+                        var rowIconClass = isDraft ? "is-draft" : "is-published";
+                        <tr>
+                            <th scope="row">
+                                <div class="qr-quiz-row-link">
+                                    <span class="qr-row-icon @rowIconClass" aria-hidden="true">
+                                        @UiIcons.Render("file", 17)
+                                    </span>
+                                    <span>@quiz.Title</span>
+                                </div>
+                            </th>
+                            <td>
+                                <span class="qr-badge @badgeClass">
+                                    <span class="qr-badge-dot"></span>@quiz.Status
+                                </span>
+                            </td>
+                            <td class="qr-text-muted">@quiz.QuestionCount</td>
+                            <td class="qr-text-muted qr-nowrap">@quiz.UpdatedAtUtc.ToString("MMM dd, yyyy")</td>
+                            <td class="qr-text-right">
+                                <span class="qr-text-muted" style="font-size: 0.8125rem; font-weight: 600;">
+                                    @(isDraft ? "Saved draft" : "Locked")
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
