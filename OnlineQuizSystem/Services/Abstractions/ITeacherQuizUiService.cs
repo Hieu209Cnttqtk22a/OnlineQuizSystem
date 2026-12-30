@@ -130,6 +130,28 @@ public sealed record UpdateDraftQuestionRequest(
     string OptionD,
     string CorrectLabel);
 
+public sealed record TeacherPublishedQuizOption(
+    int QuizId,
+    string Title);
+
+public sealed record TeacherClassAttemptRow(
+    int AttemptId,
+    int QuizId,
+    string QuizTitle,
+    string StudentUsername,
+    string StudentFullName,
+    int CorrectCount,
+    int TotalCount,
+    decimal ScorePct,
+    DateTimeOffset GradedAtUtc);
+
+public sealed record TeacherClassResultsData(
+    int? SelectedQuizId,
+    string? SelectedQuizTitle,
+    IReadOnlyList<TeacherPublishedQuizOption> PublishedQuizzes,
+    IReadOnlyList<TeacherClassAttemptRow> Attempts,
+    decimal? AverageScorePct);
+
 public interface ITeacherQuizUiService
 {
     Task<TeacherDashboardData> GetTeacherDashboardAsync(
@@ -175,5 +197,10 @@ public interface ITeacherQuizUiService
         int quizId,
         int questionId,
         UpdateDraftQuestionRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<TeacherClassResultsData?> GetTeacherClassResultsAsync(
+        int teacherId,
+        int? quizId,
         CancellationToken cancellationToken = default);
 }

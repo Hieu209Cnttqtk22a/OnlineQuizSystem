@@ -1,0 +1,132 @@
+@page "/Teacher/Results/{id:int?}"
+@model OnlineQuizSystem.Pages.Teacher.ResultsModel
+@using System.Globalization
+@using OnlineQuizSystem.Web
+@{
+    var hasSelectedQuiz = Model.Data.SelectedQuizId.HasValue;
+    ViewData["Title"] = hasSelectedQuiz ? $"Results - {Model.Data.SelectedQuizTitle}" : "Class results";
+    ViewData["ActiveSection"] = "Class results";
+}
+
+@if (hasSelectedQuiz)
+{
+    <a asp-page="/Teacher/Results" asp-route-id="" class="qr-back-link">
+        @UiIcons.Render("back", 17)
+        <span>All class results</span>
+    </a>
+}
+
+<div class="qr-page-heading">
+    <div class="qr-page-heading-copy">
+        <div class="qr-eyebrow">Teacher workspace</div>
+        <h1 class="qr-title">@(Model.Data.SelectedQuizTitle ?? "Class results")</h1>
+        <p class="qr-subtitle">
+            Review every graded student attempt, including repeat submissions, in read-only mode.
+        </p>
+    </div>
+    @if (hasSelectedQuiz)
+    {
+        <a asp-page="/Teacher/View" asp-route-id="@Model.Data.SelectedQuizId" class="qr-btn qr-btn-secondary">
+            @UiIcons.Render("list", 17)
+            <span>Preview quiz</span>
+        </a>
+    }
+</div>
+
+<section aria-label="Class results summary" class="qr-stat-grid qr-stat-grid-2 qr-mt-5">
+    <div class="qr-panel qr-stat-card">
+        <span class="qr-stat-icon qr-tint-blue" aria-hidden="true">@UiIcons.Render("people", 20)</span>
+        <div>
+            <div class="qr-stat-value">@Model.Data.Attempts.Count</div>
+            <div class="qr-stat-caption">Graded attempts</div>
+        </div>
+    </div>
+    <div class="qr-panel qr-stat-card">
+        <span class="qr-stat-icon qr-tint-pine" aria-hidden="true">@UiIcons.Render("chart", 20)</span>
+        <div>
+            <div class="qr-stat-value">
+                @(Model.Data.AverageScorePct.HasValue
+                    ? $"{Model.Data.AverageScorePct.Value.ToString("0.00", CultureInfo.InvariantCulture)}%"
+                    : "—")
+            </div>
+            <div class="qr-stat-caption">Average score</div>
+        </div>
+    </div>
+</section>
+
+@if (Model.Data.PublishedQuizzes.Count > 0)
+{
+    <form method="get" action="/Teacher/Results" class="qr-mt-5" style="display:flex; flex-wrap:wrap; align-items:flex-end; gap:0.75rem; max-width:28rem;">
+        <div class="qr-field" style="flex:1; min-width:14rem;">
+            <label for="quiz-filter" class="qr-label">Filter by published quiz</label>
+            <select id="quiz-filter" name="quizId" class="qr-control">
+                <option value="">All published quizzes</option>
+                @foreach (var quizOption in Model.Data.PublishedQuizzes)
+                {
+                    <option value="@quizOption.QuizId" selected="@(Model.Data.SelectedQuizId == quizOption.QuizId)">
+                        @quizOption.Title
+                    </option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="qr-btn qr-btn-secondary">Apply filter</button>
+    </form>
+}
+
+<section class="qr-panel qr-mt-5" aria-label="Graded class attempts" style="overflow:hidden;">
+    @if (Model.Data.Attempts.Count == 0)
+    {
+        <div class="qr-empty">
+            <span class="qr-empty-icon" aria-hidden="true">@UiIcons.Render("chart", 22)</span>
+            <h2 class="qr-empty-title">No graded attempts yet</h2>
+            <p class="qr-empty-desc">
+                Student scores will appear here once learners submit this published quiz.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="qr-table-wrap">
+            <table class="qr-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Student</th>
+                        @if (!hasSelectedQuiz)
+                        {
+                            <th scope="col">Quiz</th>
+                        }
+                        <th scope="col">Correct / total</th>
+                        <th scope="col">Score</th>
+                        <th scope="col">Graded</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var attempt in Model.Data.Attempts)
+                    {
+                        <tr data-attempt-id="@attempt.AttemptId">
+                            <th scope="row">
+                                <div class="qr-font-bold">@attempt.StudentFullName</div>
+                                <div class="qr-text-muted" style="font-weight:400; font-size:0.8125rem;">@@@attempt.StudentUsername</div>
+                            </th>
+                            @if (!hasSelectedQuiz)
+                            {
+                                <td class="qr-text-muted">
+                                    <a asp-page="/Teacher/Results" asp-route-id="@attempt.QuizId" style="font-weight:600; color:var(--color-pine);">
+                                        @attempt.QuizTitle
+                                    </a>
+                                </td>
+                            }
+                            <td class="qr-nowrap">@attempt.CorrectCount / @attempt.TotalCount</td>
+                            <td class="qr-font-bold qr-text-pine qr-nowrap">
+                                @attempt.ScorePct.ToString("0.00", CultureInfo.InvariantCulture)%
+                            </td>
+                            <td class="qr-text-muted qr-nowrap">
+                                @attempt.GradedAtUtc.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture)
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

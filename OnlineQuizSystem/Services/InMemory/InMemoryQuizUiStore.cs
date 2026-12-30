@@ -464,6 +464,77 @@ public sealed class InMemoryQuizUiStore : ITeacherQuizUiService, IStudentQuizUiS
         }
     }
 
+    public Task<TeacherClassResultsData?> GetTeacherClassResultsAsync(
+        int teacherId,
+        int? quizId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_sync)
+        {
+            var ownedPublished = _quizzes
+                .Where(q => q.TeacherId == teacherId && string.Equals(q.Status, QuizStatusNames.Published, StringComparison.Ordinal))
+                .OrderByDescending(q => q.PublishedAtUtc ?? q.UpdatedAtUtc)
+                .ThenByDescending(q => q.QuizId)
+                .ToList();
+
+            QuizRecord? selectedQuiz = null;
+            if (quizId.HasValue)
+            {
+                selectedQuiz = ownedPublished.FirstOrDefault(q => q.QuizId == quizId.Value);
+                if (selectedQuiz is null)
+                {
+                    return Task.FromResult<TeacherClassResultsData?>(null);
+                }
+            }
+
+            var allowedQuizIds = selectedQuiz is not null
+                ? new HashSet<int>([selectedQuiz.QuizId])
+                : ownedPublished.Select(q => q.QuizId).ToHashSet();
+
+            var quizTitles = ownedPublished.ToDictionary(q => q.QuizId, q => q.Title);
+
+            var rows = _attempts
+                .Where(a => allowedQuizIds.Contains(a.QuizId)
+                    && string.Equals(a.Status, AttemptStatusNames.Graded, StringComparison.Ordinal)
+                    && a.CorrectCount.HasValue
+                    && a.TotalCount.HasValue
+                    && a.ScorePct.HasValue
+                    && a.GradedAtUtc.HasValue)
+                .OrderByDescending(a => a.GradedAtUtc!.Value)
+                .ThenByDescending(a => a.AttemptId)
+                .Select(a => new TeacherClassAttemptRow(
+                    a.AttemptId,
+                    a.QuizId,
+                    quizTitles[a.QuizId],
+                    a.StudentUsername,
+                    a.StudentFullName,
+                    a.CorrectCount!.Value,
+                    a.TotalCount!.Value,
+                    a.ScorePct!.Value,
+                    a.GradedAtUtc!.Value))
+                .ToList();
+
+            decimal? averageScore = rows.Count > 0
+                ? Math.Round(rows.Average(r => r.ScorePct), 2, MidpointRounding.AwayFromZero)
+                : null;
+
+            var options = ownedPublished
+                .Select(q => new TeacherPublishedQuizOption(q.QuizId, q.Title))
+                .ToList();
+
+            var data = new TeacherClassResultsData(
+                selectedQuiz?.QuizId,
+                selectedQuiz?.Title,
+                options,
+                rows,
+                averageScore);
+
+            return Task.FromResult<TeacherClassResultsData?>(data);
+        }
+    }
+
     public Task<IReadOnlyList<StudentQuizCatalogItem>> GetPublishedCatalogAsync(
         int studentId,
         CancellationToken cancellationToken = default)

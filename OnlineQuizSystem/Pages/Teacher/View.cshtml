@@ -70,6 +70,13 @@
                     <span>Back to editor</span>
                 </a>
             }
+            else
+            {
+                <a asp-page="/Teacher/Results" asp-route-id="@Model.Quiz.QuizId" class="qr-btn qr-btn-primary">
+                    <span>View class results</span>
+                    @UiIcons.Render("arrow", 17)
+                </a>
+            }
             <a asp-page="/Teacher/Quizzes/Index" class="qr-btn qr-btn-secondary">Back to quizzes</a>
         </div>
     </div>
