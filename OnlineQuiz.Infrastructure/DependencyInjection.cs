@@ -1,0 +1,42 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using OnlineQuiz.Application.Abstractions;
+using OnlineQuiz.Infrastructure.Persistence;
+using OnlineQuiz.Infrastructure.Persistence.Repositories;
+using OnlineQuiz.Infrastructure.Persistence.Seed;
+using OnlineQuiz.Infrastructure.Security;
+
+namespace OnlineQuiz.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
+    {
+        services.AddDbContext<QuizDbContext>(options =>
+            options.UseSqlite(BuildConnectionString(connectionString)));
+
+        services.AddScoped<IUserRepository, EfUserRepository>();
+        services.AddScoped<IdentityPasswordHasher>();
+        services.AddScoped<IPasswordHasher>(provider => provider.GetRequiredService<IdentityPasswordHasher>());
+        services.AddScoped<IPasswordVerifier>(provider => provider.GetRequiredService<IdentityPasswordHasher>());
+        services.AddScoped<DatabaseSeeder>();
+
+        return services;
+    }
+
+    private static string BuildConnectionString(string connectionString)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new ArgumentException("A SQLite connection string is required.", nameof(connectionString));
+        }
+
+        var builder = new SqliteConnectionStringBuilder(connectionString)
+        {
+            ForeignKeys = true
+        };
+
+        return builder.ConnectionString;
+    }
+}
