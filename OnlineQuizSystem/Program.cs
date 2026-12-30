@@ -1,11 +1,29 @@
 using Microsoft.EntityFrameworkCore;
+using OnlineQuiz.Application.Features.Authentication.SignIn;
 using OnlineQuiz.Infrastructure;
 using OnlineQuiz.Infrastructure.Persistence;
 using OnlineQuiz.Infrastructure.Persistence.Seed;
+using OnlineQuizSystem.Web;
+using OnlineQuizSystem.Web.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorPages();
+builder.Services.AddScoped<ISignInUseCase, SignInUseCase>();
+builder.Services.AddScoped<ICookieSignInService, CookieSignInService>();
+
+builder.Services.AddAuthentication(QuizAuthDefaults.CookieScheme)
+    .AddCookie(QuizAuthDefaults.CookieScheme, options =>
+    {
+        options.LoginPath = QuizAuthDefaults.LoginPath;
+        options.AccessDeniedPath = QuizAuthDefaults.AccessDeniedPath;
+        options.ExpireTimeSpan = QuizAuthDefaults.CookieLifetime;
+        options.SlidingExpiration = true;
+        options.Cookie.Name = QuizAuthDefaults.CookieName;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    });
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? "Data Source=onlinequiz.db";
@@ -38,6 +56,7 @@ app.UseHttpsRedirection();
 
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
