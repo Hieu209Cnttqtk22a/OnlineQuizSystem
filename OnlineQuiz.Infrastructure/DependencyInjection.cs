@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<ISubmittedAttemptGradingSource, EfSubmittedAttemptGradingSource>();
         services.AddScoped<IGradingPersistenceRepository, EfGradingPersistenceRepository>();
         services.AddScoped<IStudentResultReadRepository, EfStudentResultReadRepository>();
+        services.AddScoped<IDraftChoiceUpdateRepository, EfDraftChoiceUpdateRepository>();
         services.AddScoped<IdentityPasswordHasher>();
         services.AddScoped<IPasswordHasher>(provider => provider.GetRequiredService<IdentityPasswordHasher>());
         services.AddScoped<IPasswordVerifier>(provider => provider.GetRequiredService<IdentityPasswordHasher>());
