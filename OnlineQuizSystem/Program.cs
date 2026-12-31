@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OnlineQuiz.Application.Features.Authentication.SignIn;
+using OnlineQuiz.Application.Features.Quizzes.CreateDraft;
 using OnlineQuiz.Infrastructure;
 using OnlineQuiz.Infrastructure.Persistence;
 using OnlineQuiz.Infrastructure.Persistence.Seed;
@@ -17,6 +18,7 @@ builder.Services.TryAddSingleton<InMemoryQuizUiStore>();
 builder.Services.TryAddSingleton<ITeacherQuizUiService>(sp => sp.GetRequiredService<InMemoryQuizUiStore>());
 
 builder.Services.AddScoped<ISignInUseCase, SignInUseCase>();
+builder.Services.AddScoped<ICreateDraftQuizUseCase, CreateDraftQuizUseCase>();
 builder.Services.AddScoped<ICookieSignInService, CookieSignInService>();
 
 builder.Services
