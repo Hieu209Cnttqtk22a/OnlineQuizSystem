@@ -25,4 +25,16 @@ public sealed class EfUserRepository : IUserRepository
             .AsNoTracking()
             .SingleOrDefaultAsync(user => user.Username == normalized, cancellationToken);
     }
+
+    public async Task<User?> FindByIdAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        if (userId <= 0)
+        {
+            return null;
+        }
+
+        return await _dbContext.Users
+            .AsNoTracking()
+            .SingleOrDefaultAsync(user => user.UserId == userId, cancellationToken);
+    }
 }

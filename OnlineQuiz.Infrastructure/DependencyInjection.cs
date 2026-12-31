@@ -19,6 +19,7 @@ public static class DependencyInjection
             options.UseSqlite(BuildConnectionString(connectionStringProvider(provider))));
 
         services.AddScoped<IUserRepository, EfUserRepository>();
+        services.AddScoped<IQuizRepository, EfQuizRepository>();
         services.AddScoped<IdentityPasswordHasher>();
         services.AddScoped<IPasswordHasher>(provider => provider.GetRequiredService<IdentityPasswordHasher>());
         services.AddScoped<IPasswordVerifier>(provider => provider.GetRequiredService<IdentityPasswordHasher>());

@@ -7,12 +7,23 @@ internal sealed class FakeUserRepository : IUserRepository
 {
     public Dictionary<string, User> UsersByUsername { get; } = new(StringComparer.Ordinal);
 
+    public Dictionary<int, User> UsersById { get; } = new();
+
     public int LookupCount { get; private set; }
+
+    public int FindByIdCount { get; private set; }
 
     public Task<User?> FindByUsernameAsync(string username, CancellationToken cancellationToken = default)
     {
         LookupCount++;
         UsersByUsername.TryGetValue(username, out var user);
+        return Task.FromResult(user);
+    }
+
+    public Task<User?> FindByIdAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        FindByIdCount++;
+        UsersById.TryGetValue(userId, out var user);
         return Task.FromResult(user);
     }
 }
