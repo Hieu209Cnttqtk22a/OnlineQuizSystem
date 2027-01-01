@@ -61,7 +61,7 @@ public sealed class CreateModel : PageModel
         }
 
         TempData["StatusMessage"] = $"Draft quiz \"{trimmedTitle}\" created.";
-        return RedirectToPage("/Teacher/Quizzes/Index");
+        return RedirectToPage("/Teacher/Edit", new { id = result.QuizId.Value });
     }
 
     public sealed class CreateQuizInputModel

@@ -164,6 +164,20 @@ public sealed class AddQuestionUseCaseIntegrationTests
 
         using (var setupContext = database.CreateContext())
         {
+            var repository = new EfQuestionChoiceRepository(setupContext);
+            await repository.AddQuestionWithChoicesAsync(
+                teacher.UserId,
+                Question.CreateWithFourChoices(
+                    quiz.QuizId,
+                    1,
+                    "Publishable question",
+                    [
+                        Choice.Create(ChoiceLabel.A, "Alpha", true),
+                        Choice.Create(ChoiceLabel.B, "Beta", false),
+                        Choice.Create(ChoiceLabel.C, "Gamma", false),
+                        Choice.Create(ChoiceLabel.D, "Delta", false)
+                    ]));
+
             await setupContext.Database.ExecuteSqlInterpolatedAsync(
                 $"UPDATE quizzes SET status = {"Published"}, published_at = CURRENT_TIMESTAMP WHERE quiz_id = {quiz.QuizId};");
         }
@@ -179,8 +193,8 @@ public sealed class AddQuestionUseCaseIntegrationTests
         }
 
         using var verifyContext = database.CreateContext();
-        Assert.Equal(0, await verifyContext.Questions.CountAsync());
-        Assert.Equal(0, await verifyContext.Choices.CountAsync());
+        Assert.Equal(1, await verifyContext.Questions.CountAsync());
+        Assert.Equal(4, await verifyContext.Choices.CountAsync());
     }
 
     [Fact]

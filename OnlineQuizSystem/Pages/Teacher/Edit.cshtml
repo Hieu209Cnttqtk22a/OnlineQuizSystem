@@ -1,0 +1,199 @@
+@page "/Teacher/Edit/{id:int}"
+@model OnlineQuizSystem.Pages.Teacher.EditModel
+@using OnlineQuizSystem.Services.Abstractions
+@using OnlineQuizSystem.Web
+@{
+    ViewData["Title"] = Model.Quiz is null ? "Quiz editor" : $"Edit {Model.Quiz.Title}";
+    ViewData["ActiveSection"] = "My quizzes";
+    var isPublished = Model.IsPublished;
+}
+
+<a asp-page="/Teacher/Quizzes/Index" class="qr-back-link">
+    @UiIcons.Render("back", 17)
+    <span>My quizzes</span>
+</a>
+
+@if (Model.Quiz is not null)
+{
+    <div class="qr-page-heading">
+        <div class="qr-page-heading-copy">
+            <div class="qr-eyebrow">@(isPublished ? "Published quiz" : "Quiz editor")</div>
+            <h1 class="qr-title">@Model.Quiz.Title</h1>
+            <p class="qr-subtitle">
+                @(isPublished
+                    ? "Published quizzes and their answer keys are permanently locked."
+                    : "Add four-option multiple-choice questions (A–D) with exactly one correct answer.")
+            </p>
+        </div>
+        <span class="qr-badge @(isPublished ? "qr-badge-published" : "qr-badge-draft")">
+            <span class="qr-badge-dot"></span>@Model.Quiz.Status
+        </span>
+    </div>
+
+    <div class="qr-stack qr-max-xl qr-mt-6">
+        @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+        {
+            <div role="status" class="qr-alert qr-alert-success">
+                @Model.StatusMessage
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+        {
+            <div role="alert" class="qr-alert qr-alert-error">
+                @Model.ErrorMessage
+            </div>
+        }
+
+        <div class="qr-panel qr-panel-pad" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem;">
+            <div>
+                <div class="qr-font-bold">Questions in this quiz: @Model.Quiz.Questions.Count</div>
+                <div class="qr-subtitle" style="margin-top:0.2rem;">
+                    @(isPublished
+                        ? "This quiz is read-only. Adding or changing questions is disabled."
+                        : "Every publishable question requires a prompt, four choices A–D, and one correct answer.")
+                </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+                <a asp-page="/Teacher/View" asp-route-id="@Model.Quiz.QuizId" class="qr-btn qr-btn-secondary">
+                    @UiIcons.Render("list", 17)
+                    <span>Preview quiz</span>
+                </a>
+                @if (!isPublished)
+                {
+                    <a asp-page="/Teacher/Publish" asp-route-id="@Model.Quiz.QuizId" class="qr-btn qr-btn-primary">
+                        <span>Review &amp; publish</span>
+                        @UiIcons.Render("arrow", 17)
+                    </a>
+                }
+            </div>
+        </div>
+
+        <partial name="_TeacherQuestionList" model="Model.Quiz" />
+
+        @if (isPublished)
+        {
+            <section class="qr-panel qr-panel-pad-lg" aria-label="Published quiz lock notice">
+                <div style="display:flex; align-items:center; gap:0.75rem;">
+                    <span class="qr-stat-icon qr-tint-pine" aria-hidden="true">@UiIcons.Render("lock", 20)</span>
+                    <div>
+                        <h2 class="qr-card-title">Quiz is locked</h2>
+                        <p class="qr-subtitle" style="margin-top:0.2rem;">
+                            Questions, answer choices, and answer keys cannot be added or modified after publishing.
+                        </p>
+                    </div>
+                </div>
+            </section>
+        }
+        else
+        {
+            <section class="qr-panel qr-panel-pad-lg" aria-labelledby="add-question-heading">
+                <h2 id="add-question-heading" class="qr-card-title">Add multiple-choice question</h2>
+                <p class="qr-subtitle" style="margin-top:0.25rem;">
+                    Enter the question stem, fill in options A through D, and select the single correct answer key.
+                </p>
+
+                <form method="post" asp-route-id="@Model.Quiz.QuizId" class="qr-form-stack qr-mt-5" novalidate>
+                    <div class="qr-field">
+                        <label asp-for="Input.Stem" class="qr-label">Question prompt</label>
+                        <textarea asp-for="Input.Stem"
+                                  rows="3"
+                                  class="qr-control"
+                                  placeholder="Enter your question prompt..."
+                                  aria-invalid="@(ViewData.ModelState["Input.Stem"]?.Errors.Count > 0 ? "true" : null)"></textarea>
+                        <span asp-validation-for="Input.Stem" class="qr-field-error"></span>
+                    </div>
+
+                    <fieldset class="qr-fieldset">
+                        <legend class="qr-label" style="margin-bottom:0.5rem;">
+                            Answer choices <span class="qr-label-hint">&middot; Select the single correct answer</span>
+                        </legend>
+
+                        <div class="qr-stack" style="gap:0.625rem;">
+                            <div class="qr-choice-editor-row">
+                                <label class="qr-radio-box" title="Mark option A correct">
+                                    <input type="radio"
+                                           name="Input.CorrectLabel"
+                                           value="A"
+                                           checked="@(string.Equals(Model.Input.CorrectLabel, "A", StringComparison.OrdinalIgnoreCase))"
+                                           aria-label="Mark option A correct" />
+                                </label>
+                                <div style="flex:1; min-width:0;">
+                                    <input asp-for="Input.OptionA"
+                                           class="qr-control"
+                                           placeholder="Option A"
+                                           aria-label="Option A"
+                                           aria-invalid="@(ViewData.ModelState["Input.OptionA"]?.Errors.Count > 0 ? "true" : null)" />
+                                    <span asp-validation-for="Input.OptionA" class="qr-field-error"></span>
+                                </div>
+                            </div>
+
+                            <div class="qr-choice-editor-row">
+                                <label class="qr-radio-box" title="Mark option B correct">
+                                    <input type="radio"
+                                           name="Input.CorrectLabel"
+                                           value="B"
+                                           checked="@(string.Equals(Model.Input.CorrectLabel, "B", StringComparison.OrdinalIgnoreCase))"
+                                           aria-label="Mark option B correct" />
+                                </label>
+                                <div style="flex:1; min-width:0;">
+                                    <input asp-for="Input.OptionB"
+                                           class="qr-control"
+                                           placeholder="Option B"
+                                           aria-label="Option B"
+                                           aria-invalid="@(ViewData.ModelState["Input.OptionB"]?.Errors.Count > 0 ? "true" : null)" />
+                                    <span asp-validation-for="Input.OptionB" class="qr-field-error"></span>
+                                </div>
+                            </div>
+
+                            <div class="qr-choice-editor-row">
+                                <label class="qr-radio-box" title="Mark option C correct">
+                                    <input type="radio"
+                                           name="Input.CorrectLabel"
+                                           value="C"
+                                           checked="@(string.Equals(Model.Input.CorrectLabel, "C", StringComparison.OrdinalIgnoreCase))"
+                                           aria-label="Mark option C correct" />
+                                </label>
+                                <div style="flex:1; min-width:0;">
+                                    <input asp-for="Input.OptionC"
+                                           class="qr-control"
+                                           placeholder="Option C"
+                                           aria-label="Option C"
+                                           aria-invalid="@(ViewData.ModelState["Input.OptionC"]?.Errors.Count > 0 ? "true" : null)" />
+                                    <span asp-validation-for="Input.OptionC" class="qr-field-error"></span>
+                                </div>
+                            </div>
+
+                            <div class="qr-choice-editor-row">
+                                <label class="qr-radio-box" title="Mark option D correct">
+                                    <input type="radio"
+                                           name="Input.CorrectLabel"
+                                           value="D"
+                                           checked="@(string.Equals(Model.Input.CorrectLabel, "D", StringComparison.OrdinalIgnoreCase))"
+                                           aria-label="Mark option D correct" />
+                                </label>
+                                <div style="flex:1; min-width:0;">
+                                    <input asp-for="Input.OptionD"
+                                           class="qr-control"
+                                           placeholder="Option D"
+                                           aria-label="Option D"
+                                           aria-invalid="@(ViewData.ModelState["Input.OptionD"]?.Errors.Count > 0 ? "true" : null)" />
+                                    <span asp-validation-for="Input.OptionD" class="qr-field-error"></span>
+                                </div>
+                            </div>
+                        </div>
+                        <span asp-validation-for="Input.CorrectLabel" class="qr-field-error"></span>
+                    </fieldset>
+
+                    <div class="qr-form-actions">
+                        <button type="submit" class="qr-btn qr-btn-primary">
+                            @UiIcons.Render("plus", 17)
+                            <span>Save question</span>
+                        </button>
+                        <a asp-page="/Teacher/Quizzes/Index" class="qr-btn qr-btn-secondary">Back to quizzes</a>
+                    </div>
+                </form>
+            </section>
+        }
+    </div>
+}

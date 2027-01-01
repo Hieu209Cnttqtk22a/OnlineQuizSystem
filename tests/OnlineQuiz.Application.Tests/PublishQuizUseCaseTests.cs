@@ -108,7 +108,7 @@ public sealed class PublishQuizUseCaseTests
 
         Assert.False(result.Succeeded);
         Assert.Equal(PublishQuizFailureReason.InvalidQuiz, result.FailureReason);
-        Assert.Contains("at least 1 question", result.ErrorMessage);
+        Assert.Contains("at least 1 complete question", result.ErrorMessage);
         Assert.Null(result.QuizId);
         Assert.Null(result.Status);
         Assert.Null(result.PublishedAtUtc);

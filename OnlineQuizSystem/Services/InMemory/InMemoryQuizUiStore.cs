@@ -173,6 +173,218 @@ public sealed class InMemoryQuizUiStore : ITeacherQuizUiService
         }
     }
 
+    public Task<TeacherQuizDetail?> GetTeacherQuizDetailAsync(
+        int teacherId,
+        int quizId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_sync)
+        {
+            var quiz = _quizzes.FirstOrDefault(q => q.QuizId == quizId && q.TeacherId == teacherId);
+            if (quiz is null)
+            {
+                return Task.FromResult<TeacherQuizDetail?>(null);
+            }
+
+            return Task.FromResult<TeacherQuizDetail?>(MapTeacherQuizDetail(quiz));
+        }
+    }
+
+    public Task<TeacherMutationUiResult> AddMcqQuestionAsync(
+        int teacherId,
+        int quizId,
+        AddMcqQuestionRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var stem = request.Stem?.Trim() ?? string.Empty;
+        var optA = request.OptionA?.Trim() ?? string.Empty;
+        var optB = request.OptionB?.Trim() ?? string.Empty;
+        var optC = request.OptionC?.Trim() ?? string.Empty;
+        var optD = request.OptionD?.Trim() ?? string.Empty;
+        var correct = request.CorrectLabel?.Trim().ToUpperInvariant() ?? string.Empty;
+
+        lock (_sync)
+        {
+            var quiz = _quizzes.FirstOrDefault(q => q.QuizId == quizId && q.TeacherId == teacherId);
+            if (quiz is null)
+            {
+                return Task.FromResult(TeacherMutationUiResult.NotFound());
+            }
+
+            if (!string.Equals(quiz.Status, QuizStatusNames.Draft, StringComparison.Ordinal))
+            {
+                return Task.FromResult(TeacherMutationUiResult.Locked(
+                    "Published quizzes and their answer keys are permanently locked."));
+            }
+
+            if (stem.Length < 1 || optA.Length < 1 || optB.Length < 1 || optC.Length < 1 || optD.Length < 1)
+            {
+                return Task.FromResult(TeacherMutationUiResult.Validation(
+                    "Enter a question prompt and fill in all four options (A to D)."));
+            }
+
+            if (correct is not ("A" or "B" or "C" or "D"))
+            {
+                return Task.FromResult(TeacherMutationUiResult.Validation(
+                    "Select exactly one correct answer (A, B, C, or D)."));
+            }
+
+            var nextQuestionNo = quiz.Questions.Count == 0
+                ? 1
+                : quiz.Questions.Max(q => q.QuestionNo) + 1;
+
+            var question = new QuestionRecord
+            {
+                QuestionId = AllocateQuestionId(),
+                QuizId = quiz.QuizId,
+                QuestionNo = nextQuestionNo,
+                Stem = stem
+            };
+
+            var options = new[]
+            {
+                ("A", optA),
+                ("B", optB),
+                ("C", optC),
+                ("D", optD)
+            };
+
+            foreach (var (label, text) in options)
+            {
+                question.Choices.Add(new ChoiceRecord
+                {
+                    ChoiceId = AllocateChoiceId(),
+                    Label = label,
+                    ChoiceText = text,
+                    IsCorrect = string.Equals(label, correct, StringComparison.Ordinal)
+                });
+            }
+
+            quiz.Questions.Add(question);
+            quiz.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+            return Task.FromResult(TeacherMutationUiResult.Success(question.QuestionId));
+        }
+    }
+
+    public Task<PublishReadinessResult?> GetPublishReadinessAsync(
+        int teacherId,
+        int quizId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_sync)
+        {
+            var quiz = _quizzes.FirstOrDefault(q => q.QuizId == quizId && q.TeacherId == teacherId);
+            if (quiz is null)
+            {
+                return Task.FromResult<PublishReadinessResult?>(null);
+            }
+
+            var detail = MapTeacherQuizDetail(quiz);
+            var issues = EvaluatePublishIssues(quiz);
+            var canPublish = string.Equals(quiz.Status, QuizStatusNames.Draft, StringComparison.Ordinal)
+                && issues.Count == 0;
+
+            return Task.FromResult<PublishReadinessResult?>(new PublishReadinessResult(detail, canPublish, issues));
+        }
+    }
+
+    public Task<PublishQuizUiResult> PublishQuizAsync(
+        int teacherId,
+        int quizId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_sync)
+        {
+            var quiz = _quizzes.FirstOrDefault(q => q.QuizId == quizId && q.TeacherId == teacherId);
+            if (quiz is null)
+            {
+                return Task.FromResult(PublishQuizUiResult.NotFound());
+            }
+
+            if (!string.Equals(quiz.Status, QuizStatusNames.Draft, StringComparison.Ordinal))
+            {
+                return Task.FromResult(PublishQuizUiResult.Locked(
+                    "This quiz has already been published and permanently locked."));
+            }
+
+            var issues = EvaluatePublishIssues(quiz);
+            if (issues.Count > 0)
+            {
+                return Task.FromResult(PublishQuizUiResult.Invalid(issues));
+            }
+
+            var now = DateTimeOffset.UtcNow;
+            quiz.Status = QuizStatusNames.Published;
+            quiz.PublishedAtUtc = now;
+            quiz.UpdatedAtUtc = now;
+
+            return Task.FromResult(PublishQuizUiResult.Success());
+        }
+    }
+
+    private static TeacherQuizDetail MapTeacherQuizDetail(QuizRecord quiz)
+    {
+        var questions = quiz.Questions
+            .OrderBy(q => q.QuestionNo)
+            .ThenBy(q => q.QuestionId)
+            .Select(q => new TeacherQuestionItem(
+                q.QuestionId,
+                q.QuestionNo,
+                q.Stem,
+                q.Choices
+                    .OrderBy(c => c.Label, StringComparer.Ordinal)
+                    .Select(c => new TeacherChoiceItem(c.ChoiceId, c.Label, c.ChoiceText, c.IsCorrect))
+                    .ToList()))
+            .ToList();
+
+        return new TeacherQuizDetail(
+            quiz.QuizId,
+            quiz.Title,
+            quiz.Status,
+            quiz.CreatedAtUtc,
+            quiz.UpdatedAtUtc,
+            quiz.PublishedAtUtc,
+            questions);
+    }
+
+    private static List<string> EvaluatePublishIssues(QuizRecord quiz)
+    {
+        var issues = new List<string>();
+        if (quiz.Questions.Count == 0)
+        {
+            issues.Add("Add at least one complete question before publishing.");
+            return issues;
+        }
+
+        var requiredLabels = new HashSet<string>(["A", "B", "C", "D"], StringComparer.Ordinal);
+        foreach (var question in quiz.Questions.OrderBy(q => q.QuestionNo).ThenBy(q => q.QuestionId))
+        {
+            var labels = question.Choices
+                .Select(c => c.Label.Trim().ToUpperInvariant())
+                .ToHashSet(StringComparer.Ordinal);
+            var hasValidStem = !string.IsNullOrWhiteSpace(question.Stem);
+            var hasFourChoices = question.Choices.Count == 4 && labels.SetEquals(requiredLabels);
+            var allNonEmpty = question.Choices.All(c => !string.IsNullOrWhiteSpace(c.ChoiceText));
+            var correctCount = question.Choices.Count(c => c.IsCorrect);
+
+            if (!hasValidStem || !hasFourChoices || !allNonEmpty || correctCount != 1)
+            {
+                issues.Add($"Complete question {question.QuestionNo}: ensure a prompt, four non-empty options (A–D), and exactly one correct answer.");
+            }
+        }
+
+        return issues;
+    }
+
     private void SeedDefaultFixtures()
     {
         var now = DateTimeOffset.UtcNow;

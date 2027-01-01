@@ -63,35 +63,63 @@ public sealed class Quiz
         return new Quiz(teacherId, trimmedTitle, normalizedCreatedAt);
     }
 
+    public void AddQuestion(Question question)
+    {
+        ArgumentNullException.ThrowIfNull(question);
+
+        if (Status == QuizStatus.Published)
+        {
+            throw new InvalidOperationException("LOCK_VIOLATION: Cannot add questions to a Published quiz.");
+        }
+
+        if (QuizId > 0 && question.QuizId != QuizId)
+        {
+            throw new InvalidOperationException("Question does not belong to this quiz.");
+        }
+
+        if (_questions.Any(existing => existing.QuestionNo == question.QuestionNo))
+        {
+            throw new InvalidOperationException($"Question number {question.QuestionNo} already exists in this quiz.");
+        }
+
+        _questions.Add(question);
+    }
+
     public void Publish(DateTime? publishedAtUtc = null)
     {
         if (Status == QuizStatus.Published)
         {
-            throw new InvalidOperationException("Quiz is already Published.");
+            throw new InvalidOperationException("LOCK_VIOLATION: Quiz is already Published.");
         }
 
         if (_questions.Count < 1)
         {
-            throw new InvalidOperationException("Quiz must contain at least 1 question before publishing.");
+            throw new InvalidOperationException("PUBLISH_INVALID: Quiz must contain at least 1 complete question before publishing.");
         }
 
-        foreach (var question in _questions.OrderBy(question => question.QuestionNo))
+        foreach (var question in _questions)
         {
+            if (question.Choices.Count != RequiredChoiceLabels.Length)
+            {
+                throw new InvalidOperationException(
+                    $"PUBLISH_INVALID: Question {question.QuestionNo} must have exactly 4 choices (A-D).");
+            }
+
             var labels = question.Choices
                 .Select(choice => choice.Label)
                 .OrderBy(label => label)
                 .ToArray();
 
-            if (labels.Length != RequiredChoiceLabels.Length || !labels.SequenceEqual(RequiredChoiceLabels))
+            if (!labels.SequenceEqual(RequiredChoiceLabels))
             {
                 throw new InvalidOperationException(
-                    $"Question {question.QuestionNo} must have exactly 4 choices (A-D).");
+                    $"PUBLISH_INVALID: Question {question.QuestionNo} must cover distinct choice labels A, B, C, and D.");
             }
 
             if (question.Choices.Count(choice => choice.IsCorrect) != 1)
             {
                 throw new InvalidOperationException(
-                    $"Question {question.QuestionNo} must have exactly 1 correct choice.");
+                    $"PUBLISH_INVALID: Question {question.QuestionNo} must have exactly 1 correct choice.");
             }
         }
 
