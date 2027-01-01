@@ -17,6 +17,116 @@ namespace OnlineQuiz.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
+            modelBuilder.Entity("OnlineQuiz.Domain.Entities.Answer", b =>
+                {
+                    b.Property<int>("AnswerId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("answer_id");
+
+                    b.Property<int>("AttemptId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("attempt_id");
+
+                    b.Property<int>("ChoiceId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("choice_id");
+
+                    b.Property<int>("QuestionId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("question_id");
+
+                    b.HasKey("AnswerId")
+                        .HasName("pk_answers");
+
+                    b.HasIndex("ChoiceId");
+
+                    b.HasIndex("QuestionId");
+
+                    b.HasIndex("AttemptId", "QuestionId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_answers_attempt_id_question_id");
+
+                    b.ToTable("answers", (string)null);
+                });
+
+            modelBuilder.Entity("OnlineQuiz.Domain.Entities.Attempt", b =>
+                {
+                    b.Property<int>("AttemptId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("attempt_id");
+
+                    b.Property<int?>("CorrectCount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("correct_count");
+
+                    b.Property<DateTime?>("GradedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("graded_at");
+
+                    b.Property<int>("QuizId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("quiz_id");
+
+                    b.Property<decimal?>("ScorePct")
+                        .HasColumnType("NUMERIC")
+                        .HasColumnName("score_pct");
+
+                    b.Property<DateTime>("StartedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("started_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("In Progress")
+                        .HasColumnName("status");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTime?>("SubmittedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<int?>("TotalCount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("total_count");
+
+                    b.HasKey("AttemptId")
+                        .HasName("pk_attempts");
+
+                    b.HasIndex("QuizId")
+                        .HasDatabaseName("ix_attempts_quiz_id");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_attempts_student_id");
+
+                    b.HasIndex("QuizId", "StudentId")
+                        .IsUnique()
+                        .HasDatabaseName("idx_one_in_progress_attempt_per_student_quiz")
+                        .HasFilter("status = 'In Progress'");
+
+                    b.ToTable("attempts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_attempts_correct_count_non_negative", "correct_count IS NULL OR correct_count >= 0");
+
+                            t.HasCheckConstraint("ck_attempts_correct_lte_total", "correct_count IS NULL OR total_count IS NULL OR correct_count <= total_count");
+
+                            t.HasCheckConstraint("ck_attempts_score_pct_range", "score_pct IS NULL OR (score_pct >= 0 AND score_pct <= 100)");
+
+                            t.HasCheckConstraint("ck_attempts_status_allowed", "status IN ('In Progress', 'Submitted', 'Graded')");
+
+                            t.HasCheckConstraint("ck_attempts_total_count_positive", "total_count IS NULL OR total_count >= 1");
+                        });
+                });
+
             modelBuilder.Entity("OnlineQuiz.Domain.Entities.Choice", b =>
                 {
                     b.Property<int>("ChoiceId")
@@ -200,6 +310,57 @@ namespace OnlineQuiz.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("OnlineQuiz.Domain.Entities.Answer", b =>
+                {
+                    b.HasOne("OnlineQuiz.Domain.Entities.Attempt", "Attempt")
+                        .WithMany("Answers")
+                        .HasForeignKey("AttemptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_answers_attempt_id_attempts");
+
+                    b.HasOne("OnlineQuiz.Domain.Entities.Choice", "Choice")
+                        .WithMany()
+                        .HasForeignKey("ChoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_answers_choice_id_choices");
+
+                    b.HasOne("OnlineQuiz.Domain.Entities.Question", "Question")
+                        .WithMany()
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_answers_question_id_questions");
+
+                    b.Navigation("Attempt");
+
+                    b.Navigation("Choice");
+
+                    b.Navigation("Question");
+                });
+
+            modelBuilder.Entity("OnlineQuiz.Domain.Entities.Attempt", b =>
+                {
+                    b.HasOne("OnlineQuiz.Domain.Entities.Quiz", "Quiz")
+                        .WithMany()
+                        .HasForeignKey("QuizId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_attempts_quiz_id_quizzes");
+
+                    b.HasOne("OnlineQuiz.Domain.Entities.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_attempts_student_id_users");
+
+                    b.Navigation("Quiz");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("OnlineQuiz.Domain.Entities.Choice", b =>
                 {
                     b.HasOne("OnlineQuiz.Domain.Entities.Question", "Question")
@@ -234,6 +395,11 @@ namespace OnlineQuiz.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_quizzes_teacher_id_users");
 
                     b.Navigation("Teacher");
+                });
+
+            modelBuilder.Entity("OnlineQuiz.Domain.Entities.Attempt", b =>
+                {
+                    b.Navigation("Answers");
                 });
 
             modelBuilder.Entity("OnlineQuiz.Domain.Entities.Question", b =>
