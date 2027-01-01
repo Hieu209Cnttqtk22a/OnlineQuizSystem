@@ -116,6 +116,20 @@ public sealed record PublishQuizUiResult(
         => new(false, TeacherMutationFailureKind.Validation, issues, issues.FirstOrDefault() ?? "Quiz is not ready to publish.");
 }
 
+public sealed record TeacherQuestionEditContext(
+    int QuizId,
+    string QuizTitle,
+    string QuizStatus,
+    TeacherQuestionItem Question);
+
+public sealed record UpdateDraftQuestionRequest(
+    string Stem,
+    string OptionA,
+    string OptionB,
+    string OptionC,
+    string OptionD,
+    string CorrectLabel);
+
 public interface ITeacherQuizUiService
 {
     Task<TeacherDashboardData> GetTeacherDashboardAsync(
@@ -148,5 +162,18 @@ public interface ITeacherQuizUiService
     Task<PublishQuizUiResult> PublishQuizAsync(
         int teacherId,
         int quizId,
+        CancellationToken cancellationToken = default);
+
+    Task<TeacherQuestionEditContext?> GetTeacherQuestionForEditAsync(
+        int teacherId,
+        int quizId,
+        int questionId,
+        CancellationToken cancellationToken = default);
+
+    Task<TeacherMutationUiResult> UpdateDraftQuestionAsync(
+        int teacherId,
+        int quizId,
+        int questionId,
+        UpdateDraftQuestionRequest request,
         CancellationToken cancellationToken = default);
 }

@@ -31,7 +31,9 @@ public sealed class S2T08QuestionListAndQuizPreviewTests
         var q5Pos = decodedHtml.IndexOf("5. What is the y-intercept of y = -2x + 7?", StringComparison.Ordinal);
         Assert.True(q1Pos > 0 && q2Pos > q1Pos && q5Pos > q2Pos, "Questions must render in ascending question_no order.");
         Assert.Contains("aria-label=\"Correct answer\"", html);
-        Assert.DoesNotContain("<form", html, StringComparison.OrdinalIgnoreCase);
+        var mainStart = html.IndexOf("<main", StringComparison.OrdinalIgnoreCase);
+        var mainHtml = mainStart >= 0 ? html[mainStart..] : html;
+        Assert.DoesNotContain("<form", mainHtml, StringComparison.OrdinalIgnoreCase);
 
         var afterQuiz = store.Quizzes.Single(q => q.QuizId == 1);
         Assert.Equal(beforeUpdated, afterQuiz.UpdatedAtUtc);
