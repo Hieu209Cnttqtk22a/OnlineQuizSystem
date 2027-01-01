@@ -17,6 +17,91 @@ namespace OnlineQuiz.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
+            modelBuilder.Entity("OnlineQuiz.Domain.Entities.Choice", b =>
+                {
+                    b.Property<int>("ChoiceId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("choice_id");
+
+                    b.Property<string>("ChoiceText")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("choice_text");
+
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("is_correct");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(1)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("label");
+
+                    b.Property<int>("QuestionId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("question_id");
+
+                    b.HasKey("ChoiceId")
+                        .HasName("pk_choices");
+
+                    b.HasIndex("QuestionId")
+                        .IsUnique()
+                        .HasDatabaseName("idx_one_correct_choice_per_question")
+                        .HasFilter("is_correct = 1");
+
+                    b.HasIndex("QuestionId", "Label")
+                        .IsUnique()
+                        .HasDatabaseName("ux_choices_question_id_label");
+
+                    b.ToTable("choices", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_choices_is_correct_bool", "is_correct IN (0, 1)");
+
+                            t.HasCheckConstraint("ck_choices_label_allowed", "label IN ('A', 'B', 'C', 'D')");
+
+                            t.HasCheckConstraint("ck_choices_text_trimmed", "length(trim(choice_text)) >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("OnlineQuiz.Domain.Entities.Question", b =>
+                {
+                    b.Property<int>("QuestionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("question_id");
+
+                    b.Property<int>("QuestionNo")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("question_no");
+
+                    b.Property<int>("QuizId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("quiz_id");
+
+                    b.Property<string>("Stem")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("stem");
+
+                    b.HasKey("QuestionId")
+                        .HasName("pk_questions");
+
+                    b.HasIndex("QuizId", "QuestionNo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_questions_quiz_id_question_no");
+
+                    b.ToTable("questions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_questions_question_no_positive", "question_no >= 1");
+
+                            t.HasCheckConstraint("ck_questions_stem_trimmed", "length(trim(stem)) >= 1");
+                        });
+                });
+
             modelBuilder.Entity("OnlineQuiz.Domain.Entities.Quiz", b =>
                 {
                     b.Property<int>("QuizId")
@@ -115,6 +200,30 @@ namespace OnlineQuiz.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("OnlineQuiz.Domain.Entities.Choice", b =>
+                {
+                    b.HasOne("OnlineQuiz.Domain.Entities.Question", "Question")
+                        .WithMany("Choices")
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_choices_question_id_questions");
+
+                    b.Navigation("Question");
+                });
+
+            modelBuilder.Entity("OnlineQuiz.Domain.Entities.Question", b =>
+                {
+                    b.HasOne("OnlineQuiz.Domain.Entities.Quiz", "Quiz")
+                        .WithMany("Questions")
+                        .HasForeignKey("QuizId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_questions_quiz_id_quizzes");
+
+                    b.Navigation("Quiz");
+                });
+
             modelBuilder.Entity("OnlineQuiz.Domain.Entities.Quiz", b =>
                 {
                     b.HasOne("OnlineQuiz.Domain.Entities.User", "Teacher")
@@ -125,6 +234,16 @@ namespace OnlineQuiz.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_quizzes_teacher_id_users");
 
                     b.Navigation("Teacher");
+                });
+
+            modelBuilder.Entity("OnlineQuiz.Domain.Entities.Question", b =>
+                {
+                    b.Navigation("Choices");
+                });
+
+            modelBuilder.Entity("OnlineQuiz.Domain.Entities.Quiz", b =>
+                {
+                    b.Navigation("Questions");
                 });
 #pragma warning restore 612, 618
         }

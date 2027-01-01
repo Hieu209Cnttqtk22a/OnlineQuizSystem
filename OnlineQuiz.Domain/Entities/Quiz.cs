@@ -4,6 +4,8 @@ namespace OnlineQuiz.Domain.Entities;
 
 public sealed class Quiz
 {
+    private readonly List<Question> _questions = [];
+
     private Quiz()
     {
     }
@@ -30,6 +32,8 @@ public sealed class Quiz
     public DateTime? PublishedAtUtc { get; private set; }
 
     public User? Teacher { get; private set; }
+
+    public IReadOnlyCollection<Question> Questions => _questions;
 
     public static Quiz CreateDraft(int teacherId, string title, DateTime? createdAtUtc = null)
     {
