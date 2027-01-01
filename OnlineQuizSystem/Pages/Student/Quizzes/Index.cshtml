@@ -1,0 +1,77 @@
+@page
+@model OnlineQuizSystem.Pages.Student.Quizzes.IndexModel
+@using OnlineQuizSystem.Web
+@{
+    ViewData["Title"] = "Quiz catalog";
+    ViewData["ActiveSection"] = "Quiz catalog";
+}
+
+<div class="qr-page-heading">
+    <div class="qr-page-heading-copy">
+        <div class="qr-eyebrow">Student workspace</div>
+        <h1 class="qr-title">Quiz catalog</h1>
+        <p class="qr-subtitle">
+            Browse published quizzes available for your class. Draft quizzes remain hidden until published.
+        </p>
+    </div>
+    <a href="/Student/History" class="qr-btn qr-btn-secondary">
+        @UiIcons.Render("history", 18)
+        <span>My history</span>
+    </a>
+</div>
+
+@if (Model.Quizzes.Count == 0)
+{
+    <section class="qr-panel qr-mt-6" aria-label="Empty catalog">
+        <div class="qr-empty">
+            <span class="qr-empty-icon" aria-hidden="true">@UiIcons.Render("file", 22)</span>
+            <h2 class="qr-empty-title">No quizzes available</h2>
+            <p class="qr-empty-desc">
+                Published quizzes will appear here when your teacher shares them.
+            </p>
+        </div>
+    </section>
+}
+else
+{
+    <section class="qr-card-grid" aria-label="Published quizzes">
+        @foreach (var quiz in Model.Quizzes)
+        {
+            <article class="qr-panel qr-catalog-card">
+                <div class="qr-catalog-card-top">
+                    <span class="qr-stat-icon qr-tint-pine" aria-hidden="true">@UiIcons.Render("file", 20)</span>
+                    @if (quiz.HasActiveAttempt)
+                    {
+                        <span class="qr-badge qr-badge-progress">
+                            <span class="qr-badge-dot"></span>In Progress
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="qr-badge qr-badge-published">
+                            <span class="qr-badge-dot"></span>Published
+                        </span>
+                    }
+                </div>
+
+                <h2 class="qr-card-title qr-mt-4">@quiz.Title</h2>
+                <p class="qr-subtitle" style="margin-top:0.35rem; margin-bottom:1.1rem;">
+                    @quiz.QuestionCount @(quiz.QuestionCount == 1 ? "question" : "questions") &middot; Multiple choice (A&ndash;D)
+                    @if (quiz.PublishedAtUtc.HasValue)
+                    {
+                        <span> &middot; Published @quiz.PublishedAtUtc.Value.ToString("MMM dd, yyyy")</span>
+                    }
+                </p>
+
+                <div style="margin-top:auto; display:flex; flex-wrap:wrap; gap:0.5rem;">
+                    <a asp-page="/Student/Quizzes/Detail"
+                       asp-route-id="@quiz.QuizId"
+                       class="qr-btn qr-btn-primary">
+                        <span>@(quiz.HasActiveAttempt ? "Continue quiz" : "View quiz")</span>
+                        @UiIcons.Render("arrow", 17)
+                    </a>
+                </div>
+            </article>
+        }
+    </section>
+}

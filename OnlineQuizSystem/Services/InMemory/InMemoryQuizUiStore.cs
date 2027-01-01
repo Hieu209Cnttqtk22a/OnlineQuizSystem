@@ -2,7 +2,7 @@ using OnlineQuizSystem.Services.Abstractions;
 
 namespace OnlineQuizSystem.Services.InMemory;
 
-public sealed class InMemoryQuizUiStore : ITeacherQuizUiService
+public sealed class InMemoryQuizUiStore : ITeacherQuizUiService, IStudentQuizUiService
 {
     public sealed class ChoiceRecord
     {
@@ -328,6 +328,70 @@ public sealed class InMemoryQuizUiStore : ITeacherQuizUiService
             quiz.UpdatedAtUtc = now;
 
             return Task.FromResult(PublishQuizUiResult.Success());
+        }
+    }
+
+    public Task<IReadOnlyList<StudentQuizCatalogItem>> GetPublishedCatalogAsync(
+        int studentId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_sync)
+        {
+            var activeQuizIds = _attempts
+                .Where(a => a.StudentId == studentId && a.Status == AttemptStatusNames.InProgress)
+                .Select(a => a.QuizId)
+                .ToHashSet();
+
+            IReadOnlyList<StudentQuizCatalogItem> items = _quizzes
+                .Where(q => string.Equals(q.Status, QuizStatusNames.Published, StringComparison.Ordinal))
+                .OrderByDescending(q => q.PublishedAtUtc ?? q.UpdatedAtUtc)
+                .ThenByDescending(q => q.QuizId)
+                .Select(q => new StudentQuizCatalogItem(
+                    q.QuizId,
+                    q.Title,
+                    q.Questions.Count,
+                    q.PublishedAtUtc,
+                    activeQuizIds.Contains(q.QuizId)))
+                .ToList();
+
+            return Task.FromResult(items);
+        }
+    }
+
+    public Task<StudentQuizDetail?> GetPublishedQuizDetailAsync(
+        int studentId,
+        int quizId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_sync)
+        {
+            var quiz = _quizzes.FirstOrDefault(q =>
+                q.QuizId == quizId && string.Equals(q.Status, QuizStatusNames.Published, StringComparison.Ordinal));
+            if (quiz is null)
+            {
+                return Task.FromResult<StudentQuizDetail?>(null);
+            }
+
+            var activeAttempt = _attempts
+                .Where(a => a.QuizId == quiz.QuizId
+                    && a.StudentId == studentId
+                    && a.Status == AttemptStatusNames.InProgress)
+                .OrderByDescending(a => a.AttemptId)
+                .FirstOrDefault();
+
+            var detail = new StudentQuizDetail(
+                quiz.QuizId,
+                quiz.Title,
+                quiz.Questions.Count,
+                quiz.PublishedAtUtc,
+                activeAttempt is not null,
+                activeAttempt?.AttemptId);
+
+            return Task.FromResult<StudentQuizDetail?>(detail);
         }
     }
 
