@@ -4,6 +4,14 @@ namespace OnlineQuiz.Domain.Entities;
 
 public sealed class Quiz
 {
+    private static readonly ChoiceLabel[] RequiredChoiceLabels =
+    [
+        ChoiceLabel.A,
+        ChoiceLabel.B,
+        ChoiceLabel.C,
+        ChoiceLabel.D
+    ];
+
     private readonly List<Question> _questions = [];
 
     private Quiz()
@@ -53,6 +61,44 @@ public sealed class Quiz
             : DateTime.UtcNow;
 
         return new Quiz(teacherId, trimmedTitle, normalizedCreatedAt);
+    }
+
+    public void Publish(DateTime? publishedAtUtc = null)
+    {
+        if (Status == QuizStatus.Published)
+        {
+            throw new InvalidOperationException("Quiz is already Published.");
+        }
+
+        if (_questions.Count < 1)
+        {
+            throw new InvalidOperationException("Quiz must contain at least 1 question before publishing.");
+        }
+
+        foreach (var question in _questions.OrderBy(question => question.QuestionNo))
+        {
+            var labels = question.Choices
+                .Select(choice => choice.Label)
+                .OrderBy(label => label)
+                .ToArray();
+
+            if (labels.Length != RequiredChoiceLabels.Length || !labels.SequenceEqual(RequiredChoiceLabels))
+            {
+                throw new InvalidOperationException(
+                    $"Question {question.QuestionNo} must have exactly 4 choices (A-D).");
+            }
+
+            if (question.Choices.Count(choice => choice.IsCorrect) != 1)
+            {
+                throw new InvalidOperationException(
+                    $"Question {question.QuestionNo} must have exactly 1 correct choice.");
+            }
+        }
+
+        Status = QuizStatus.Published;
+        PublishedAtUtc = publishedAtUtc.HasValue
+            ? NormalizeUtc(publishedAtUtc.Value)
+            : DateTime.UtcNow;
     }
 
     private static DateTime NormalizeUtc(DateTime value)
