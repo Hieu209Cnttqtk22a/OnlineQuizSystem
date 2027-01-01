@@ -3,6 +3,7 @@
 @using OnlineQuizSystem.Web
 @{
     var isPublished = string.Equals(Model.Status, QuizStatusNames.Published, StringComparison.Ordinal);
+    var allowQuestionEdit = !isPublished && ViewData["AllowQuestionEdit"] is true;
 }
 
 <section aria-labelledby="questions-list-heading" class="qr-stack">
@@ -39,12 +40,25 @@
                     <h3 class="qr-card-title" style="font-size:1rem;">
                         @question.QuestionNo. @question.Stem
                     </h3>
-                    @if (!isPublished && isIncomplete)
-                    {
-                        <span class="qr-badge qr-badge-draft">
-                            <span class="qr-badge-dot"></span>Incomplete (needs 4 options &amp; 1 key)
-                        </span>
-                    }
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem;">
+                        @if (!isPublished && isIncomplete)
+                        {
+                            <span class="qr-badge qr-badge-draft">
+                                <span class="qr-badge-dot"></span>Incomplete (needs 4 options &amp; 1 key)
+                            </span>
+                        }
+                        @if (allowQuestionEdit)
+                        {
+                            <a asp-page="/Teacher/EditQuestion"
+                               asp-route-id="@Model.QuizId"
+                               asp-route-questionId="@question.QuestionId"
+                               class="qr-btn qr-btn-secondary"
+                               aria-label="Edit question @question.QuestionNo">
+                                @UiIcons.Render("pen", 16)
+                                <span>Edit</span>
+                            </a>
+                        }
+                    </div>
                 </div>
 
                 <ul class="qr-choice-grid" aria-label="Choices for question @question.QuestionNo">
