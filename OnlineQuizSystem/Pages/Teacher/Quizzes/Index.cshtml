@@ -165,12 +165,12 @@
                                 }
                                 else
                                 {
-                                    <div class="qr-quiz-row-link">
+                                    <a asp-page="/Teacher/View" asp-route-id="@quiz.QuizId" class="qr-quiz-row-link">
                                         <span class="qr-row-icon @rowIconClass" aria-hidden="true">
                                             @UiIcons.Render("file", 17)
                                         </span>
                                         <span>@quiz.Title</span>
-                                    </div>
+                                    </a>
                                 }
                             </th>
                             <td>
@@ -193,9 +193,13 @@
                                 }
                                 else
                                 {
-                                    <span class="qr-text-muted" style="font-size: 0.8125rem; font-weight: 600;">
-                                        Locked
-                                    </span>
+                                    <a asp-page="/Teacher/View"
+                                       asp-route-id="@quiz.QuizId"
+                                       class="qr-btn qr-btn-ghost"
+                                       aria-label="Preview @quiz.Title">
+                                        <span>Preview</span>
+                                        @UiIcons.Render("chevron", 15)
+                                    </a>
                                 }
                             </td>
                         </tr>
