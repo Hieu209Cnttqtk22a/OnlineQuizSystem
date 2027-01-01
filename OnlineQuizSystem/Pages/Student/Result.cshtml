@@ -1,0 +1,43 @@
+@page "/Student/Result/{attemptId:int}"
+@model OnlineQuizSystem.Pages.Student.ResultModel
+@using System.Globalization
+@using OnlineQuizSystem.Web
+@{
+    ViewData["Title"] = Model.Result is null ? "Quiz result" : $"Result - {Model.Result.QuizTitle}";
+    ViewData["ActiveSection"] = "My history";
+}
+
+<a asp-page="/Student/Quizzes/Index" class="qr-back-link">
+    @UiIcons.Render("back", 17)
+    <span>Quiz catalog</span>
+</a>
+
+@if (Model.Result is not null)
+{
+    <section class="qr-panel qr-score-card qr-max-lg qr-mt-4" aria-labelledby="quiz-result-heading">
+        <span class="qr-stat-icon qr-tint-green" style="width:3.5rem; height:3.5rem; border-radius:1rem;" aria-hidden="true">
+            @UiIcons.Render("verified", 27)
+        </span>
+        <span class="qr-badge qr-badge-graded">
+            <span class="qr-badge-dot"></span>@Model.Result.Status
+        </span>
+        <h1 id="quiz-result-heading" class="qr-title">Quiz result</h1>
+        <p class="qr-subtitle" style="margin:0; font-weight:600;">@Model.Result.QuizTitle</p>
+        <div class="qr-score-value" data-score-pct="@Model.Result.ScorePct.ToString("0.00", CultureInfo.InvariantCulture)">
+            @Model.Result.ScorePct.ToString("0.00", CultureInfo.InvariantCulture)%
+        </div>
+        <p class="qr-subtitle" style="margin:0;">
+            @Model.Result.CorrectCount of @Model.Result.TotalCount answers correct &middot;
+            Graded @Model.Result.GradedAtUtc.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture)
+        </p>
+        <div class="qr-form-actions qr-mt-3" style="justify-content:center;">
+            <a href="/Student/History" class="qr-btn qr-btn-primary">
+                <span>View my history</span>
+                @UiIcons.Render("arrow", 17)
+            </a>
+            <a asp-page="/Student/Quizzes/Index" class="qr-btn qr-btn-secondary">
+                <span>Quiz catalog</span>
+            </a>
+        </div>
+    </section>
+}
