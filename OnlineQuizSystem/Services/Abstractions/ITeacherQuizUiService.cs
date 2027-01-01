@@ -116,6 +116,42 @@ public sealed record PublishQuizUiResult(
         => new(false, TeacherMutationFailureKind.Validation, issues, issues.FirstOrDefault() ?? "Quiz is not ready to publish.");
 }
 
+public sealed record TeacherQuestionEditContext(
+    int QuizId,
+    string QuizTitle,
+    string QuizStatus,
+    TeacherQuestionItem Question);
+
+public sealed record UpdateDraftQuestionRequest(
+    string Stem,
+    string OptionA,
+    string OptionB,
+    string OptionC,
+    string OptionD,
+    string CorrectLabel);
+
+public sealed record TeacherPublishedQuizOption(
+    int QuizId,
+    string Title);
+
+public sealed record TeacherClassAttemptRow(
+    int AttemptId,
+    int QuizId,
+    string QuizTitle,
+    string StudentUsername,
+    string StudentFullName,
+    int CorrectCount,
+    int TotalCount,
+    decimal ScorePct,
+    DateTimeOffset GradedAtUtc);
+
+public sealed record TeacherClassResultsData(
+    int? SelectedQuizId,
+    string? SelectedQuizTitle,
+    IReadOnlyList<TeacherPublishedQuizOption> PublishedQuizzes,
+    IReadOnlyList<TeacherClassAttemptRow> Attempts,
+    decimal? AverageScorePct);
+
 public interface ITeacherQuizUiService
 {
     Task<TeacherDashboardData> GetTeacherDashboardAsync(
@@ -148,5 +184,23 @@ public interface ITeacherQuizUiService
     Task<PublishQuizUiResult> PublishQuizAsync(
         int teacherId,
         int quizId,
+        CancellationToken cancellationToken = default);
+
+    Task<TeacherQuestionEditContext?> GetTeacherQuestionForEditAsync(
+        int teacherId,
+        int quizId,
+        int questionId,
+        CancellationToken cancellationToken = default);
+
+    Task<TeacherMutationUiResult> UpdateDraftQuestionAsync(
+        int teacherId,
+        int quizId,
+        int questionId,
+        UpdateDraftQuestionRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<TeacherClassResultsData?> GetTeacherClassResultsAsync(
+        int teacherId,
+        int? quizId,
         CancellationToken cancellationToken = default);
 }

@@ -193,11 +193,11 @@
                                 }
                                 else
                                 {
-                                    <a asp-page="/Teacher/View"
+                                    <a asp-page="/Teacher/Results"
                                        asp-route-id="@quiz.QuizId"
                                        class="qr-btn qr-btn-ghost"
-                                       aria-label="Preview @quiz.Title">
-                                        <span>Preview</span>
+                                       aria-label="View results for @quiz.Title">
+                                        <span>Results</span>
                                         @UiIcons.Render("chevron", 15)
                                     </a>
                                 }

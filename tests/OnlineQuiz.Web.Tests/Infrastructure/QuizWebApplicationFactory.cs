@@ -21,11 +21,16 @@ public sealed class QuizWebApplicationFactory : WebApplicationFactory<Program>
 
     private readonly string _environmentName;
     private readonly bool _useTestHeaderAuth;
+    private readonly Action<IServiceCollection>? _configureServices;
 
-    public QuizWebApplicationFactory(string environmentName = "Development", bool useTestHeaderAuth = false)
+    public QuizWebApplicationFactory(
+        string environmentName = "Development",
+        bool useTestHeaderAuth = false,
+        Action<IServiceCollection>? configureServices = null)
     {
         _environmentName = environmentName;
         _useTestHeaderAuth = useTestHeaderAuth;
+        _configureServices = configureServices;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -44,6 +49,11 @@ public sealed class QuizWebApplicationFactory : WebApplicationFactory<Program>
                 })
                 .AddScheme<AuthenticationSchemeOptions, TestHeaderAuthHandler>(TestHeaderScheme, _ => { });
             });
+        }
+
+        if (_configureServices is not null)
+        {
+            builder.ConfigureServices(_configureServices);
         }
     }
 

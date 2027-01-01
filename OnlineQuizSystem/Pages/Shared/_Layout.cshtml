@@ -64,6 +64,15 @@
                         <span class="qr-role-pill">
                             <span class="qr-dot"></span>@roleName
                         </span>
+                        <form method="post" asp-page="/Account/Logout">
+                            <button type="submit"
+                                    class="qr-btn qr-btn-secondary"
+                                    style="min-width:2.75rem; padding:0.5rem;"
+                                    aria-label="Sign out"
+                                    title="Sign out">
+                                @UiIcons.Render("exit", 18)
+                            </button>
+                        </form>
                     </div>
                 </div>
 
@@ -112,6 +121,14 @@
                             <div class="qr-user-name">@displayName</div>
                             <div class="qr-user-role">@roleName</div>
                         </div>
+                        <form method="post" asp-page="/Account/Logout">
+                            <button type="submit"
+                                    class="qr-icon-btn"
+                                    aria-label="Sign out"
+                                    title="Sign out">
+                                @UiIcons.Render("exit", 19)
+                            </button>
+                        </form>
                     </div>
                 </div>
             </aside>

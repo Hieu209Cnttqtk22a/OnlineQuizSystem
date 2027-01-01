@@ -1,0 +1,182 @@
+@page "/Student/Take/{id:int}"
+@model OnlineQuizSystem.Pages.Student.TakeModel
+@using OnlineQuizSystem.Web
+@{
+    ViewData["Title"] = Model.Confirmation is not null
+        ? "Submission confirmed"
+        : (Model.Session is null ? "Take quiz" : Model.Session.QuizTitle);
+    ViewData["ActiveSection"] = "Quiz catalog";
+}
+
+<a asp-page="/Student/Quizzes/Index" class="qr-back-link">
+    @UiIcons.Render("back", 17)
+    <span>Quiz catalog</span>
+</a>
+
+@if (Model.Confirmation is not null)
+{
+    <section class="qr-panel qr-score-card qr-max-lg qr-mt-4" aria-labelledby="submission-confirmed-heading">
+        <span class="qr-stat-icon qr-tint-amber" style="width:3.5rem; height:3.5rem; border-radius:1rem;" aria-hidden="true">
+            @UiIcons.Render("check", 27)
+        </span>
+        <span class="qr-badge qr-badge-submitted">
+            <span class="qr-badge-dot"></span>@Model.Confirmation.Status
+        </span>
+        <h1 id="submission-confirmed-heading" class="qr-title">Answers submitted</h1>
+        <p class="qr-subtitle" style="margin:0;">@Model.Confirmation.QuizTitle</p>
+        <p class="qr-subtitle" style="margin:0;">
+            @Model.Confirmation.AnsweredCount of @Model.Confirmation.TotalQuestions questions answered &middot;
+            Submitted @Model.Confirmation.SubmittedAtUtc.ToString("MMM dd, yyyy HH:mm 'UTC'")
+        </p>
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+        {
+            <div role="alert" class="qr-alert qr-alert-error" style="max-width:30rem;">
+                @Model.ErrorMessage
+            </div>
+        }
+        else
+        {
+            <div class="qr-alert qr-alert-info" style="max-width:30rem;">
+                Your answers have been saved safely. Grading did not finish yet — you can retry grading below.
+            </div>
+        }
+        <div class="qr-form-actions" style="justify-content:center;">
+            <form method="post" asp-page-handler="RetryGrade" asp-route-id="@Model.Confirmation.QuizId">
+                <input type="hidden" name="AttemptId" value="@Model.Confirmation.AttemptId" />
+                <button type="submit" class="qr-btn qr-btn-primary">
+                    <span>Retry grading</span>
+                    @UiIcons.Render("arrow", 17)
+                </button>
+            </form>
+            <a asp-page="/Student/Quizzes/Index" class="qr-btn qr-btn-secondary">
+                <span>Back to quiz catalog</span>
+            </a>
+        </div>
+    </section>
+}
+else if (Model.Session is not null)
+{
+    <div class="qr-page-heading">
+        <div class="qr-page-heading-copy">
+            <div class="qr-eyebrow">Student workspace</div>
+            <h1 class="qr-title">@Model.Session.QuizTitle</h1>
+            <p class="qr-subtitle">
+                Choose one answer for each question. Unanswered questions count as incorrect.
+            </p>
+        </div>
+        @if (Model.Session.ActiveAttemptId.HasValue)
+        {
+            <span class="qr-badge qr-badge-progress">
+                <span class="qr-badge-dot"></span>In Progress
+            </span>
+        }
+        else
+        {
+            <span class="qr-badge qr-badge-published">
+                <span class="qr-badge-dot"></span>Published
+            </span>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div role="alert" class="qr-alert qr-alert-error qr-max-xl qr-mt-5">
+            @Model.ErrorMessage
+        </div>
+    }
+
+    @if (!Model.Session.ActiveAttemptId.HasValue)
+    {
+        <section class="qr-panel qr-panel-pad-lg qr-max-lg qr-mt-6 qr-stack" aria-labelledby="start-attempt-heading">
+            <h2 id="start-attempt-heading" class="qr-card-title">Ready to start this quiz?</h2>
+            <p class="qr-subtitle" style="margin:0;">
+                This quiz has @Model.Session.Questions.Count @(Model.Session.Questions.Count == 1 ? "question" : "questions").
+                Starting creates an In Progress attempt linked to your Student account.
+            </p>
+            <form method="post" asp-page-handler="Start" asp-route-id="@Model.Session.QuizId" class="qr-form-actions">
+                <button type="submit" class="qr-btn qr-btn-primary">
+                    <span>Start quiz</span>
+                    @UiIcons.Render("arrow", 17)
+                </button>
+                <a asp-page="/Student/Quizzes/Detail" asp-route-id="@Model.Session.QuizId" class="qr-btn qr-btn-secondary">
+                    Review details
+                </a>
+            </form>
+        </section>
+    }
+    else
+    {
+        var totalCount = Model.Session.Questions.Count;
+        var initialAnswered = Model.SelectedAnswers.Count;
+
+        <form method="post" asp-route-id="@Model.Session.QuizId" class="qr-stack qr-max-xl qr-mt-6" id="student-quiz-form">
+            <input type="hidden" asp-for="AttemptId" />
+
+            <div class="qr-panel qr-panel-pad">
+                <div class="qr-font-bold" style="font-size:0.875rem; margin-bottom:0.5rem;" id="answered-counter">
+                    @initialAnswered of @totalCount answered
+                </div>
+                <progress id="answered-progress"
+                          aria-label="Questions answered"
+                          class="qr-progress"
+                          max="@totalCount"
+                          value="@initialAnswered"></progress>
+            </div>
+
+            @foreach (var question in Model.Session.Questions)
+            {
+                Model.SelectedAnswers.TryGetValue(question.QuestionId, out var chosenChoiceId);
+                <div class="qr-panel qr-panel-pad">
+                    <fieldset class="qr-fieldset">
+                        <legend class="qr-legend">@question.QuestionNo. @question.Stem</legend>
+                        <div class="qr-stack" style="gap:0.5rem;">
+                            @foreach (var choice in question.Choices)
+                            {
+                                var isChecked = chosenChoiceId == choice.ChoiceId;
+                                <label class="qr-take-option">
+                                    <input type="radio"
+                                           name="Answers[@question.QuestionId]"
+                                           value="@choice.ChoiceId"
+                                           checked="@isChecked"
+                                           data-question-radio="@question.QuestionId" />
+                                    <strong>@choice.Label.</strong>
+                                    <span style="min-width:0; word-break:break-word;">@choice.ChoiceText</span>
+                                </label>
+                            }
+                        </div>
+                    </fieldset>
+                </div>
+            }
+
+            <div class="qr-form-actions">
+                <button type="submit" class="qr-btn qr-btn-primary">
+                    <span>Submit answers</span>
+                    @UiIcons.Render("arrow", 17)
+                </button>
+            </div>
+        </form>
+    }
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            const form = document.getElementById('student-quiz-form');
+            const counter = document.getElementById('answered-counter');
+            const progress = document.getElementById('answered-progress');
+            if (!form || !counter || !progress) return;
+            const total = parseInt(progress.getAttribute('max') || '0', 10);
+            function updateProgress() {
+                const answeredQuestions = new Set();
+                form.querySelectorAll('input[type="radio"]:checked').forEach(function (input) {
+                    const qid = input.getAttribute('data-question-radio');
+                    if (qid) answeredQuestions.add(qid);
+                });
+                const count = answeredQuestions.size;
+                counter.textContent = count + ' of ' + total + ' answered';
+                progress.value = count;
+            }
+            form.addEventListener('change', updateProgress);
+        })();
+    </script>
+}
