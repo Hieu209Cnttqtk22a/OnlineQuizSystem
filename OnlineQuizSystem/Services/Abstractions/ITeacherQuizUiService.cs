@@ -36,6 +36,62 @@ public sealed record CreateDraftQuizUiResult(
     public static CreateDraftQuizUiResult Failure(string errorMessage) => new(false, null, errorMessage);
 }
 
+public enum TeacherMutationFailureKind
+{
+    None = 0,
+    NotFound = 1,
+    Validation = 2,
+    Locked = 3
+}
+
+public sealed record TeacherChoiceItem(
+    int ChoiceId,
+    string Label,
+    string ChoiceText,
+    bool IsCorrect);
+
+public sealed record TeacherQuestionItem(
+    int QuestionId,
+    int QuestionNo,
+    string Stem,
+    IReadOnlyList<TeacherChoiceItem> Choices);
+
+public sealed record TeacherQuizDetail(
+    int QuizId,
+    string Title,
+    string Status,
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset UpdatedAtUtc,
+    DateTimeOffset? PublishedAtUtc,
+    IReadOnlyList<TeacherQuestionItem> Questions);
+
+public sealed record AddMcqQuestionRequest(
+    string Stem,
+    string OptionA,
+    string OptionB,
+    string OptionC,
+    string OptionD,
+    string CorrectLabel);
+
+public sealed record TeacherMutationUiResult(
+    bool Succeeded,
+    TeacherMutationFailureKind FailureKind,
+    string? ErrorMessage,
+    int? ResourceId = null)
+{
+    public static TeacherMutationUiResult Success(int? resourceId = null)
+        => new(true, TeacherMutationFailureKind.None, null, resourceId);
+
+    public static TeacherMutationUiResult NotFound()
+        => new(false, TeacherMutationFailureKind.NotFound, "Quiz not found.");
+
+    public static TeacherMutationUiResult Validation(string message)
+        => new(false, TeacherMutationFailureKind.Validation, message);
+
+    public static TeacherMutationUiResult Locked(string message)
+        => new(false, TeacherMutationFailureKind.Locked, message);
+}
+
 public interface ITeacherQuizUiService
 {
     Task<TeacherDashboardData> GetTeacherDashboardAsync(
@@ -47,5 +103,16 @@ public interface ITeacherQuizUiService
     Task<CreateDraftQuizUiResult> CreateDraftQuizAsync(
         int teacherId,
         string title,
+        CancellationToken cancellationToken = default);
+
+    Task<TeacherQuizDetail?> GetTeacherQuizDetailAsync(
+        int teacherId,
+        int quizId,
+        CancellationToken cancellationToken = default);
+
+    Task<TeacherMutationUiResult> AddMcqQuestionAsync(
+        int teacherId,
+        int quizId,
+        AddMcqQuestionRequest request,
         CancellationToken cancellationToken = default);
 }

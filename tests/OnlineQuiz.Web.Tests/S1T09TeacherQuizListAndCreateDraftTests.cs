@@ -41,7 +41,7 @@ public sealed class S1T09TeacherQuizListAndCreateDraftTests
 
         var postResponse = await teacherClient.PostAsync("/Teacher/Quizzes/Create", form);
         Assert.Equal(HttpStatusCode.Redirect, postResponse.StatusCode);
-        Assert.Equal("/Teacher/Quizzes", postResponse.Headers.Location?.ToString());
+        Assert.StartsWith("/Teacher/Edit/", postResponse.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
 
         var reloadedHtml = await teacherClient.GetStringAsync("/Teacher/Quizzes");
         Assert.Contains("Algebra Checkpoint 1", reloadedHtml);

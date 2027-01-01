@@ -154,12 +154,24 @@
                         var rowIconClass = isDraft ? "is-draft" : "is-published";
                         <tr>
                             <th scope="row">
-                                <div class="qr-quiz-row-link">
-                                    <span class="qr-row-icon @rowIconClass" aria-hidden="true">
-                                        @UiIcons.Render("file", 17)
-                                    </span>
-                                    <span>@quiz.Title</span>
-                                </div>
+                                @if (isDraft)
+                                {
+                                    <a asp-page="/Teacher/Edit" asp-route-id="@quiz.QuizId" class="qr-quiz-row-link">
+                                        <span class="qr-row-icon @rowIconClass" aria-hidden="true">
+                                            @UiIcons.Render("file", 17)
+                                        </span>
+                                        <span>@quiz.Title</span>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <div class="qr-quiz-row-link">
+                                        <span class="qr-row-icon @rowIconClass" aria-hidden="true">
+                                            @UiIcons.Render("file", 17)
+                                        </span>
+                                        <span>@quiz.Title</span>
+                                    </div>
+                                }
                             </th>
                             <td>
                                 <span class="qr-badge @badgeClass">
@@ -169,9 +181,22 @@
                             <td class="qr-text-muted">@quiz.QuestionCount</td>
                             <td class="qr-text-muted qr-nowrap">@quiz.UpdatedAtUtc.ToString("MMM dd, yyyy")</td>
                             <td class="qr-text-right">
-                                <span class="qr-text-muted" style="font-size: 0.8125rem; font-weight: 600;">
-                                    @(isDraft ? "Saved draft" : "Locked")
-                                </span>
+                                @if (isDraft)
+                                {
+                                    <a asp-page="/Teacher/Edit"
+                                       asp-route-id="@quiz.QuizId"
+                                       class="qr-btn qr-btn-ghost"
+                                       aria-label="Edit @quiz.Title">
+                                        <span>Edit</span>
+                                        @UiIcons.Render("chevron", 15)
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="qr-text-muted" style="font-size: 0.8125rem; font-weight: 600;">
+                                        Locked
+                                    </span>
+                                }
                             </td>
                         </tr>
                     }
