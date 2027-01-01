@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<IQuizRepository, EfQuizRepository>();
         services.AddScoped<ITeacherQuizOwnershipGuard, EfTeacherQuizOwnershipGuard>();
         services.AddScoped<IQuestionChoiceRepository, EfQuestionChoiceRepository>();
+        services.AddScoped<IQuizPublishPersistence, EfQuizPublishPersistence>();
         services.AddScoped<IdentityPasswordHasher>();
         services.AddScoped<IPasswordHasher>(provider => provider.GetRequiredService<IdentityPasswordHasher>());
         services.AddScoped<IPasswordVerifier>(provider => provider.GetRequiredService<IdentityPasswordHasher>());
